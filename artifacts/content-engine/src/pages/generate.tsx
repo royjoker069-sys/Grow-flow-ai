@@ -9,9 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Copy, RefreshCw, Check } from "lucide-react";
+import { Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter } from "lucide-react";
 import { SiInstagram, SiYoutube } from "react-icons/si";
-import { Linkedin, Twitter } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const formSchema = z.object({
