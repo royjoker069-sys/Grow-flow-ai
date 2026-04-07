@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { queryClient } from "./lib/queryClient";
@@ -27,19 +27,32 @@ if (!clerkPubKey) {
   throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
 }
 
+function AuthBackground({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+      style={{ background: 'radial-gradient(ellipse 80% 80% at 50% -20%, rgba(124,58,237,0.35) 0%, rgba(10,5,30,1) 60%, #050010 100%)' }}>
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-700/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-violet-600/15 rounded-full blur-3xl" />
+      </div>
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
+
 function SignInPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+    <AuthBackground>
       <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
-    </div>
+    </AuthBackground>
   );
 }
 
 function SignUpPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+    <AuthBackground>
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
-    </div>
+    </AuthBackground>
   );
 }
 
@@ -111,11 +124,30 @@ function ClerkProviderWithRoutes() {
           unsafe_disableDevelopmentModeWarnings: true,
         },
         variables: {
-          colorPrimary: '#7c3aed',
-          colorBackground: '#0a0a0a',
-          colorInputBackground: '#171717',
+          colorPrimary: '#8b5cf6',
+          colorBackground: 'rgba(15, 8, 35, 0.6)',
+          colorInputBackground: 'rgba(255, 255, 255, 0.06)',
+          colorInputText: '#ffffff',
           colorText: '#ffffff',
-          colorTextSecondary: '#a3a3a3',
+          colorTextSecondary: '#c4b5fd',
+          colorTextOnPrimaryBackground: '#ffffff',
+          borderRadius: '12px',
+        },
+        elements: {
+          card: 'backdrop-blur-xl border border-white/10 shadow-2xl shadow-purple-900/30',
+          headerTitle: 'text-white font-bold',
+          headerSubtitle: 'text-purple-200',
+          formButtonPrimary: 'bg-violet-600 hover:bg-violet-500 text-white font-semibold shadow-lg shadow-violet-900/40',
+          formFieldInput: 'bg-white/5 border border-white/15 text-white placeholder-white/30 focus:border-violet-500 focus:ring-violet-500/30 rounded-xl',
+          formFieldLabel: 'text-purple-200 font-medium',
+          dividerLine: 'bg-white/10',
+          dividerText: 'text-white/40',
+          socialButtonsBlockButton: 'bg-white/5 border border-white/10 text-white hover:bg-white/10',
+          socialButtonsBlockButtonText: 'text-white',
+          footerActionText: 'text-white/60',
+          footerActionLink: 'text-violet-400 hover:text-violet-300',
+          identityPreviewText: 'text-white',
+          identityPreviewEditButton: 'text-violet-400',
         }
       }}
     >
