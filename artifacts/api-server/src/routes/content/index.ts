@@ -238,35 +238,36 @@ router.get("/content/history", requireAuth, async (req: any, res): Promise<void>
 });
 
 router.get("/content/stats", requireAuth, async (req: any, res): Promise<void> => {
-  const oneWeekAgo = new Date();
-  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
-  const [allGenerations, thisWeekResult] = await Promise.all([
+  const [totals, topContentTypeRows, topToneRows] = await Promise.all([
     db
-      .select()
+      .select({
+        total: count(),
+        thisWeek: sql<number>`COUNT(*) FILTER (WHERE ${contentGenerationsTable.createdAt} >= NOW() - INTERVAL '7 days')`,
+      })
       .from(contentGenerationsTable)
       .where(eq(contentGenerationsTable.userId, req.userId)),
+
     db
-      .select({ count: count() })
+      .select({ contentType: contentGenerationsTable.contentType, cnt: count() })
       .from(contentGenerationsTable)
-      .where(
-        sql`${contentGenerationsTable.userId} = ${req.userId} AND ${contentGenerationsTable.createdAt} >= ${oneWeekAgo}`
-      ),
+      .where(eq(contentGenerationsTable.userId, req.userId))
+      .groupBy(contentGenerationsTable.contentType)
+      .orderBy(desc(count()))
+      .limit(1),
+
+    db
+      .select({ tone: contentGenerationsTable.tone, cnt: count() })
+      .from(contentGenerationsTable)
+      .where(eq(contentGenerationsTable.userId, req.userId))
+      .groupBy(contentGenerationsTable.tone)
+      .orderBy(desc(count()))
+      .limit(1),
   ]);
 
-  const totalGenerations = allGenerations.length;
-  const thisWeek = thisWeekResult[0]?.count ?? 0;
-
-  const contentTypeCounts: Record<string, number> = {};
-  const toneCounts: Record<string, number> = {};
-
-  for (const gen of allGenerations) {
-    contentTypeCounts[gen.contentType] = (contentTypeCounts[gen.contentType] ?? 0) + 1;
-    toneCounts[gen.tone] = (toneCounts[gen.tone] ?? 0) + 1;
-  }
-
-  const topContentType = Object.entries(contentTypeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Educational";
-  const topTone = Object.entries(toneCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Casual";
+  const totalGenerations = Number(totals[0]?.total ?? 0);
+  const thisWeek = Number(totals[0]?.thisWeek ?? 0);
+  const topContentType = topContentTypeRows[0]?.contentType ?? "Educational";
+  const topTone = topToneRows[0]?.tone ?? "Casual";
 
   res.json(GetContentStatsResponse.parse({
     totalGenerations,

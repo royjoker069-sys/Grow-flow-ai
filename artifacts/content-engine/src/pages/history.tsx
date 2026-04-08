@@ -1,215 +1,416 @@
 import { useState } from "react";
-import { 
-  useGetContentHistory, 
-  getGetContentHistoryQueryKey, 
+import {
+  useGetContentHistory,
+  getGetContentHistoryQueryKey,
   useDeleteHistoryItem,
-  useGetContentStats
+  useGetContentStats,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { format } from "date-fns";
-import { Trash2, Loader2, BarChart2, MessageSquare, Target, Clock, Copy, Check } from "lucide-react";
+import {
+  Trash2, Loader2, BarChart2, MessageSquare, Target, Clock,
+  Copy, Check, RefreshCw, ArrowUpRight, Zap, TrendingUp, Calendar
+} from "lucide-react";
+import { Twitter, Linkedin } from "lucide-react";
+import { SiInstagram, SiYoutube } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
-import { SiInstagram, SiYoutube } from "react-icons/si";
-import { Linkedin, Twitter } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const PLATFORM_ICONS = {
+  twitter: <Twitter className="w-3 h-3" />,
+  linkedin: <Linkedin className="w-3 h-3" />,
+  instagram: <SiInstagram className="w-3 h-3" />,
+  youtube: <SiYoutube className="w-3 h-3" />,
+};
+
+const TONE_COLOR: Record<string, string> = {
+  Casual: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  Professional: "bg-violet-500/10 text-violet-400 border-violet-500/20",
+  Aggressive: "bg-pink-500/10 text-pink-400 border-pink-500/20",
+};
+
+const TYPE_COLOR: Record<string, string> = {
+  Educational: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  Story: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  Viral: "bg-red-500/10 text-red-400 border-red-500/20",
+};
+
+function CopyBtn({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handle = () => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+  return (
+    <button onClick={handle}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-all
+        ${copied
+          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+          : "bg-white/5 text-white/40 hover:text-white/70 border border-white/8 hover:bg-white/8"
+        }`}
+    >
+      {copied ? <><Check className="w-2.5 h-2.5" />Copied</> : <><Copy className="w-2.5 h-2.5" />Copy</>}
+    </button>
+  );
+}
+
+function StatSkeleton() {
+  return (
+    <div className="rounded-2xl border border-white/6 p-5 animate-pulse"
+      style={{ background: "rgba(255,255,255,0.025)" }}>
+      <div className="flex items-center gap-4">
+        <div className="w-11 h-11 rounded-xl bg-white/6" />
+        <div className="space-y-2">
+          <div className="h-3 w-20 bg-white/6 rounded" />
+          <div className="h-6 w-12 bg-white/8 rounded" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <div className="rounded-2xl border border-white/6 p-5 animate-pulse"
+      style={{ background: "rgba(255,255,255,0.025)" }}>
+      <div className="flex gap-2 mb-4">
+        <div className="h-5 w-20 bg-white/6 rounded-full" />
+        <div className="h-5 w-16 bg-white/6 rounded-full" />
+      </div>
+      <div className="space-y-2 mb-6">
+        <div className="h-3.5 w-full bg-white/6 rounded" />
+        <div className="h-3.5 w-4/5 bg-white/6 rounded" />
+        <div className="h-3.5 w-3/5 bg-white/6 rounded" />
+      </div>
+      <div className="h-px bg-white/6 mb-4" />
+      <div className="flex justify-between">
+        <div className="h-3 w-20 bg-white/6 rounded" />
+        <div className="flex gap-1">
+          {[0, 1, 2, 3].map(i => <div key={i} className="w-3 h-3 bg-white/6 rounded" />)}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function History() {
-  const { data: historyData, isLoading } = useGetContentHistory();
-  const { data: stats } = useGetContentStats();
+  const { data: historyData, isLoading } = useGetContentHistory({}, {
+    query: { staleTime: 60_000 }
+  });
+  const { data: stats, isLoading: statsLoading } = useGetContentStats({
+    query: { staleTime: 120_000 }
+  });
   const deleteMutation = useDeleteHistoryItem();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  
+  const [, setLocation] = useLocation();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const handleDelete = (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
+    setDeletingId(id);
     deleteMutation.mutate({ id }, {
       onSuccess: () => {
-        toast({ title: "Deleted successfully" });
+        toast({ title: "Deleted" });
         queryClient.invalidateQueries({ queryKey: getGetContentHistoryQueryKey() });
         if (selectedItem?.id === id) setSelectedItem(null);
+        setDeletingId(null);
       },
-      onError: () => toast({ variant: "destructive", title: "Failed to delete" })
+      onError: () => {
+        toast({ variant: "destructive", title: "Failed to delete" });
+        setDeletingId(null);
+      }
     });
   };
 
+  const handleReuse = (item: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const p = new URLSearchParams({ idea: item.idea, contentType: item.contentType, tone: item.tone });
+    setLocation(`/generate?${p.toString()}`);
+  };
+
+  const handleRegenerate = (item: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const p = new URLSearchParams({ idea: item.idea, contentType: item.contentType, tone: item.tone, auto: "1" });
+    setLocation(`/generate?${p.toString()}`);
+  };
+
+  const STAT_CARDS = [
+    {
+      label: "Total Generations",
+      value: stats?.totalGenerations ?? 0,
+      sub: `${stats?.thisWeek ?? 0} this week`,
+      icon: <BarChart2 className="w-5 h-5" />,
+      iconBg: "bg-violet-500/15",
+      iconColor: "text-violet-400",
+      accent: "from-violet-500/10",
+    },
+    {
+      label: "Top Style",
+      value: stats?.topContentType ?? "—",
+      sub: "most used format",
+      icon: <Target className="w-5 h-5" />,
+      iconBg: "bg-emerald-500/15",
+      iconColor: "text-emerald-400",
+      accent: "from-emerald-500/8",
+    },
+    {
+      label: "Top Tone",
+      value: stats?.topTone ?? "—",
+      sub: "most used tone",
+      icon: <MessageSquare className="w-5 h-5" />,
+      iconBg: "bg-blue-500/15",
+      iconColor: "text-blue-400",
+      accent: "from-blue-500/8",
+    },
+    {
+      label: "This Week",
+      value: stats?.thisWeek ?? 0,
+      sub: "new generations",
+      icon: <TrendingUp className="w-5 h-5" />,
+      iconBg: "bg-pink-500/15",
+      iconColor: "text-pink-400",
+      accent: "from-pink-500/8",
+    },
+  ];
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row justify-between md:items-end gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight mb-2">Content History</h1>
-          <p className="text-muted-foreground">Your past generations and performance stats.</p>
-        </div>
+    <div className="space-y-8 pb-16">
+      <div>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">History</h1>
+        <p className="text-white/50 text-sm">Your past campaigns. Reuse or regenerate with one click.</p>
       </div>
 
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="glass-panel p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <BarChart2 className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Generations</p>
-              <p className="text-2xl font-bold">{stats.totalGenerations}</p>
-            </div>
-          </div>
-          <div className="glass-panel p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-              <Target className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Top Format</p>
-              <p className="text-2xl font-bold capitalize">{stats.topContentType || "-"}</p>
-            </div>
-          </div>
-          <div className="glass-panel p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center text-pink-500">
-              <MessageSquare className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Top Tone</p>
-              <p className="text-2xl font-bold capitalize">{stats.topTone || "-"}</p>
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {statsLoading
+          ? Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
+          : STAT_CARDS.map((card) => (
+            <motion.div
+              key={card.label}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: STAT_CARDS.indexOf(card) * 0.04 }}
+              className={`rounded-2xl border border-white/6 p-4 bg-gradient-to-br ${card.accent} to-transparent`}
+              style={{ background: `rgba(255,255,255,0.025)` }}
+            >
+              <div className={`w-8 h-8 rounded-lg ${card.iconBg} ${card.iconColor} flex items-center justify-center mb-3`}>
+                {card.icon}
+              </div>
+              <p className="text-[10px] text-white/40 font-medium uppercase tracking-wider mb-0.5">{card.label}</p>
+              <p className="text-xl font-bold text-white leading-tight">{card.value}</p>
+              <p className="text-[10px] text-white/30 mt-0.5">{card.sub}</p>
+            </motion.div>
+          ))
+        }
+      </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
       ) : historyData?.items.length === 0 ? (
-        <div className="glass-panel rounded-2xl p-12 text-center flex flex-col items-center">
-          <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
-            <Clock className="w-8 h-8 text-muted-foreground" />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="rounded-2xl border border-white/6 p-14 text-center flex flex-col items-center"
+          style={{ background: "rgba(255,255,255,0.02)" }}
+        >
+          <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+            <Clock className="w-6 h-6 text-white/25" />
           </div>
-          <h3 className="text-lg font-medium mb-2 text-white">No history yet</h3>
-          <p className="text-white/50 max-w-sm text-sm">Generate some content to see it appear here.</p>
-        </div>
+          <h3 className="text-base font-semibold text-white/70 mb-1.5">No history yet</h3>
+          <p className="text-white/35 text-sm max-w-xs mb-5">Generate your first content campaign to see it here.</p>
+          <Button
+            size="sm"
+            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs"
+            onClick={() => setLocation("/generate")}
+          >
+            <Zap className="w-3.5 h-3.5 mr-1.5" /> Generate Now
+          </Button>
+        </motion.div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {historyData?.items.map((item) => (
-            <div 
-              key={item.id}
-              onClick={() => setSelectedItem(item)}
-              className="glass-panel rounded-2xl p-5 cursor-pointer hover:bg-white/10 transition-colors group relative"
-            >
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                onClick={(e) => handleDelete(item.id, e)}
-                disabled={deleteMutation.isPending}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <AnimatePresence>
+            {historyData?.items.map((item, idx) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ delay: Math.min(idx * 0.04, 0.25), duration: 0.22 }}
+                onClick={() => setSelectedItem(item)}
+                className="group rounded-2xl border border-white/6 p-5 cursor-pointer hover:border-white/12 transition-all duration-200 relative flex flex-col"
+                style={{ background: "rgba(255,255,255,0.025)" }}
+                whileHover={{ y: -2 }}
               >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
-                  {item.contentType}
-                </Badge>
-                <Badge variant="outline" className="border-white/10 text-white/70">
-                  {item.tone}
-                </Badge>
-              </div>
-
-              <p className="text-white/90 font-medium mb-6 line-clamp-3 leading-relaxed">
-                "{item.idea}"
-              </p>
-
-              <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/50 pt-4 mt-auto">
-                <span>{format(new Date(item.createdAt), 'MMM d, yyyy')}</span>
-                <div className="flex items-center gap-2">
-                  <Twitter className="w-3 h-3" />
-                  <Linkedin className="w-3 h-3" />
-                  <SiInstagram className="w-3 h-3" />
-                  <SiYoutube className="w-3 h-3" />
+                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={(e) => handleDelete(item.id, e)}
+                    disabled={deletingId === item.id}
+                    className="w-7 h-7 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400/60 hover:text-red-400 flex items-center justify-center transition-colors"
+                  >
+                    {deletingId === item.id
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : <Trash2 className="w-3.5 h-3.5" />
+                    }
+                  </button>
                 </div>
-              </div>
-            </div>
-          ))}
+
+                <div className="flex flex-wrap gap-1.5 mb-3.5">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${TYPE_COLOR[item.contentType] ?? "bg-white/5 text-white/50 border-white/10"}`}>
+                    {item.contentType}
+                  </span>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${TONE_COLOR[item.tone] ?? "bg-white/5 text-white/50 border-white/10"}`}>
+                    {item.tone}
+                  </span>
+                </div>
+
+                <p className="text-white/85 text-sm font-medium mb-4 line-clamp-3 leading-relaxed flex-1">
+                  "{item.idea}"
+                </p>
+
+                <div className="space-y-2.5 mt-auto">
+                  <div className="flex items-center justify-between text-[10px] text-white/30 border-t border-white/6 pt-3">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {format(new Date(item.createdAt), "MMM d, yyyy")}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {Object.entries(PLATFORM_ICONS).map(([p, icon]) => (
+                        <span key={p}>{icon}</span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={(e) => handleReuse(item, e)}
+                      className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-medium text-white/50 hover:text-white/80 bg-white/4 hover:bg-white/8 border border-white/6 hover:border-white/12 transition-all"
+                    >
+                      <ArrowUpRight className="w-3 h-3" /> Reuse Idea
+                    </button>
+                    <button
+                      onClick={(e) => handleRegenerate(item, e)}
+                      className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-medium text-violet-300/70 hover:text-violet-300 bg-violet-500/6 hover:bg-violet-500/12 border border-violet-500/15 hover:border-violet-500/25 transition-all"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Regenerate
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       )}
 
       <Sheet open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
-        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto glass-panel border-l-border/50 sm:p-8">
+        <SheetContent
+          className="w-full sm:max-w-2xl overflow-y-auto border-l border-white/6 p-0"
+          style={{ background: "rgba(8,4,22,0.97)", backdropFilter: "blur(32px)" }}
+        >
           {selectedItem && (
-            <>
-              <SheetHeader className="mb-8">
-                <div className="flex items-center gap-2 mb-4">
-                  <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">{selectedItem.contentType}</Badge>
-                  <Badge variant="outline" className="border-white/10">{selectedItem.tone}</Badge>
-                  <span className="text-xs text-muted-foreground ml-auto">
-                    {format(new Date(selectedItem.createdAt), 'PPp')}
+            <div className="p-6 space-y-6">
+              <SheetHeader className="space-y-3 pb-5 border-b border-white/6">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${TYPE_COLOR[selectedItem.contentType] ?? ""}`}>
+                    {selectedItem.contentType}
+                  </span>
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${TONE_COLOR[selectedItem.tone] ?? ""}`}>
+                    {selectedItem.tone}
+                  </span>
+                  <span className="text-[10px] text-white/30 ml-auto flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {format(new Date(selectedItem.createdAt), "PPp")}
                   </span>
                 </div>
-                <SheetTitle className="text-xl">Original Idea</SheetTitle>
-                <SheetDescription className="text-base text-white/80">
-                  {selectedItem.idea}
-                </SheetDescription>
+                <SheetTitle className="text-white text-lg leading-snug">"{selectedItem.idea}"</SheetTitle>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={() => {
+                      const p = new URLSearchParams({ idea: selectedItem.idea, contentType: selectedItem.contentType, tone: selectedItem.tone });
+                      setLocation(`/generate?${p.toString()}`);
+                      setSelectedItem(null);
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/8 text-white/60 hover:text-white/90 border border-white/8 transition-all"
+                  >
+                    <ArrowUpRight className="w-3.5 h-3.5" /> Reuse Idea
+                  </button>
+                  <button
+                    onClick={() => {
+                      const p = new URLSearchParams({ idea: selectedItem.idea, contentType: selectedItem.contentType, tone: selectedItem.tone, auto: "1" });
+                      setLocation(`/generate?${p.toString()}`);
+                      setSelectedItem(null);
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-500/10 hover:bg-violet-500/15 text-violet-300/80 hover:text-violet-300 border border-violet-500/20 transition-all"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Regenerate
+                  </button>
+                </div>
               </SheetHeader>
 
-              <div className="space-y-8">
-                {/* Twitter */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-white/90">
-                    <Twitter className="w-4 h-4 text-gray-100" />
-                    <h3 className="font-semibold">Twitter Thread</h3>
+              {[
+                {
+                  label: "Instagram",
+                  icon: <SiInstagram className="w-4 h-4 text-pink-400" />,
+                  content: [
+                    { tag: "Hook", text: selectedItem.content.instagram?.hook },
+                    { tag: "Caption", text: selectedItem.content.instagram?.caption },
+                    { tag: "CTA", text: selectedItem.content.instagram?.cta },
+                    { tag: "Hashtags", text: selectedItem.content.instagram?.hashtags },
+                  ],
+                },
+                {
+                  label: "YouTube Shorts",
+                  icon: <SiYoutube className="w-4 h-4 text-red-400" />,
+                  content: [
+                    { tag: "Hook", text: selectedItem.content.youtube?.hook },
+                    { tag: "Script", text: selectedItem.content.youtube?.script },
+                  ],
+                },
+                {
+                  label: "X / Twitter Thread",
+                  icon: <Twitter className="w-4 h-4 text-white/60" />,
+                  content: selectedItem.content.twitter?.tweets?.map((t: string, i: number) => ({
+                    tag: `Tweet ${i + 1}`, text: t,
+                  })) ?? [],
+                },
+                {
+                  label: "LinkedIn",
+                  icon: <Linkedin className="w-4 h-4 text-blue-400" />,
+                  content: [
+                    { tag: "Headline", text: selectedItem.content.linkedin?.headline },
+                    { tag: "Post", text: selectedItem.content.linkedin?.post },
+                    { tag: "CTA", text: selectedItem.content.linkedin?.cta },
+                    { tag: "Hashtags", text: selectedItem.content.linkedin?.hashtags },
+                  ],
+                },
+              ].map(({ label, icon, content }) => (
+                <div key={label} className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    {icon}
+                    <h3 className="text-sm font-semibold text-white/85">{label}</h3>
                   </div>
-                  <div className="glass-panel rounded-xl p-4 space-y-4 text-sm">
-                    {selectedItem.content.twitter.tweets.map((t: string, i: number) => (
-                      <div key={i} className="pb-3 border-b border-border/30 last:border-0 last:pb-0 text-white/80">
-                        {t}
+                  <div className="rounded-xl border border-white/6 p-4 space-y-3"
+                    style={{ background: "rgba(255,255,255,0.02)" }}>
+                    {content.filter(c => c.text).map(({ tag, text }) => (
+                      <div key={tag} className="group/section space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-bold uppercase tracking-widest text-white/30">{tag}</span>
+                          <CopyBtn text={text} />
+                        </div>
+                        <p className="text-xs text-white/70 leading-relaxed whitespace-pre-wrap">{text}</p>
                       </div>
                     ))}
                   </div>
                 </div>
-
-                {/* LinkedIn */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-white/90">
-                    <Linkedin className="w-4 h-4 text-blue-500" />
-                    <h3 className="font-semibold">LinkedIn Post</h3>
-                  </div>
-                  <div className="glass-panel rounded-xl p-4 text-sm text-white/80 whitespace-pre-wrap">
-                    {selectedItem.content.linkedin.post}
-                  </div>
-                </div>
-
-                {/* Instagram */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-white/90">
-                    <SiInstagram className="w-4 h-4 text-pink-500" />
-                    <h3 className="font-semibold">Instagram</h3>
-                  </div>
-                  <div className="glass-panel rounded-xl p-4 text-sm text-white/80 whitespace-pre-wrap">
-                    <p className="mb-4">{selectedItem.content.instagram.caption}</p>
-                    <p className="text-primary/80">{selectedItem.content.instagram.hashtags}</p>
-                  </div>
-                </div>
-
-                {/* YouTube */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-white/90">
-                    <SiYoutube className="w-4 h-4 text-red-500" />
-                    <h3 className="font-semibold">YouTube Shorts</h3>
-                  </div>
-                  <div className="glass-panel rounded-xl p-4 text-sm text-white/80 space-y-4 whitespace-pre-wrap">
-                    <div className="bg-primary/10 border border-primary/20 p-3 rounded-lg text-white">
-                      <span className="text-xs font-bold text-primary block mb-1">HOOK</span>
-                      {selectedItem.content.youtube.hook}
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-muted-foreground block mb-1">SCRIPT</span>
-                      {selectedItem.content.youtube.script}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
+              ))}
+            </div>
           )}
         </SheetContent>
       </Sheet>

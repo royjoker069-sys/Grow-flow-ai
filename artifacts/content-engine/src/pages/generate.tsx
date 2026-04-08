@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -377,6 +377,14 @@ function buildAllPlatformsText(data: any): string {
 }
 
 export default function Generate() {
+  const searchParams = new URLSearchParams(
+    typeof window !== "undefined" ? window.location.search : ""
+  );
+  const prefillIdea = searchParams.get("idea") ?? "";
+  const prefillType = (searchParams.get("contentType") ?? "Educational") as "Educational" | "Story" | "Viral";
+  const prefillTone = (searchParams.get("tone") ?? "Professional") as "Casual" | "Professional" | "Aggressive";
+  const autoGenerate = searchParams.get("auto") === "1";
+
   const [generatedContent, setGeneratedContent] = useState<any>(null);
   const [regeneratingPlatform, setRegeneratingPlatform] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
@@ -416,11 +424,17 @@ export default function Generate() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      idea: "",
-      contentType: "Educational",
-      tone: "Professional"
+      idea: prefillIdea,
+      contentType: prefillType,
+      tone: prefillTone,
     }
   });
+
+  useEffect(() => {
+    if (autoGenerate && prefillIdea) {
+      generateMutation.mutate({ data: { idea: prefillIdea, contentType: prefillType, tone: prefillTone } });
+    }
+  }, []);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     generateMutation.mutate({ data: values });
