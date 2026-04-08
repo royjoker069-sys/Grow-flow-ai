@@ -94,9 +94,9 @@ function computePlan(user: any, totalGenerations: number, monthlyGenerations: nu
   return {
     plan: "free" as const,
     planType: "free" as const,
-    canGenerate: totalGenerations < 1,
+    canGenerate: totalGenerations < 3,
     trialDaysLeft: null,
-    generationLimit: 1,
+    generationLimit: 3,
     monthlyGenerationsUsed: totalGenerations,
   };
 }
@@ -134,6 +134,23 @@ router.get("/subscription/status", requireAuth, async (req: any, res): Promise<v
   });
 });
 
+const PLAN_CONFIG = {
+  starter: {
+    displayName: "Creator",
+    monthly: { amount: 24900, period: "monthly" as const, interval: 1, totalCount: 12 },
+    quarterly: { amount: 67200, period: "monthly" as const, interval: 3, totalCount: 4 },
+    biannual: { amount: 119400, period: "monthly" as const, interval: 6, totalCount: 2 },
+    yearly: { amount: 199200, period: "yearly" as const, interval: 1, totalCount: 1 },
+  },
+  pro: {
+    displayName: "Infinity",
+    monthly: { amount: 39900, period: "monthly" as const, interval: 1, totalCount: 12 },
+    quarterly: { amount: 107700, period: "monthly" as const, interval: 3, totalCount: 4 },
+    biannual: { amount: 191400, period: "monthly" as const, interval: 6, totalCount: 2 },
+    yearly: { amount: 319200, period: "yearly" as const, interval: 1, totalCount: 1 },
+  },
+};
+
 router.post("/subscription/create", requireAuth, async (req: any, res): Promise<void> => {
   const razorpay = getRazorpay();
   if (!razorpay) {
@@ -141,27 +158,25 @@ router.post("/subscription/create", requireAuth, async (req: any, res): Promise<
     return;
   }
 
-  const { planType } = req.body as { planType?: "starter" | "pro" };
+  const { planType, billingPeriod = "monthly" } = req.body as {
+    planType?: "starter" | "pro";
+    billingPeriod?: "monthly" | "quarterly" | "biannual" | "yearly";
+  };
   const effectivePlan: "starter" | "pro" = planType === "pro" ? "pro" : "starter";
+  const config = PLAN_CONFIG[effectivePlan];
+  const periodConfig = config[billingPeriod] ?? config.monthly;
 
   try {
-    const planIdEnvKey = effectivePlan === "pro" ? "RAZORPAY_PRO_PLAN_ID" : "RAZORPAY_STARTER_PLAN_ID";
-    let planId = process.env[planIdEnvKey];
-
-    if (!planId) {
-      const amount = effectivePlan === "pro" ? 49900 : 29900;
-      const plan = await razorpay.plans.create({
-        period: "monthly",
-        interval: 1,
-        item: {
-          name: `GrowFlow AI ${effectivePlan === "pro" ? "Pro" : "Starter"}`,
-          amount,
-          currency: "INR",
-          description: effectivePlan === "pro" ? "Unlimited generations + Priority AI" : "50 generations/month",
-        },
-      });
-      planId = plan.id;
-    }
+    const plan = await razorpay.plans.create({
+      period: periodConfig.period,
+      interval: periodConfig.interval,
+      item: {
+        name: `GrowFlow AI ${config.displayName} (${billingPeriod})`,
+        amount: periodConfig.amount,
+        currency: "INR",
+        description: effectivePlan === "pro" ? "Unlimited generations + Infinity features" : "50 generations/month",
+      },
+    });
 
     const user = await getOrCreateUser(req.userId);
     const auth = getAuth(req);
@@ -181,10 +196,10 @@ router.post("/subscription/create", requireAuth, async (req: any, res): Promise<
     const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     const subscription = await razorpay.subscriptions.create({
-      plan_id: planId,
+      plan_id: plan.id,
       customer_notify: 1,
       quantity: 1,
-      total_count: 12,
+      total_count: periodConfig.totalCount,
       customer_id: customerId,
     });
 
@@ -201,9 +216,10 @@ router.post("/subscription/create", requireAuth, async (req: any, res): Promise<
     res.json({
       subscriptionId: subscription.id,
       keyId: process.env.RAZORPAY_KEY_ID,
-      planName: `Content Engine AI ${effectivePlan === "pro" ? "Pro" : "Starter"}`,
+      planName: `GrowFlow AI ${config.displayName}`,
       planType: effectivePlan,
-      amount: effectivePlan === "pro" ? 49900 : 29900,
+      billingPeriod,
+      amount: periodConfig.amount,
       currency: "INR",
       trialEndsAt: trialEndsAt.toISOString(),
     });

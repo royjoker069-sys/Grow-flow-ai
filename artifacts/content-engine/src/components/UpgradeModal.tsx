@@ -31,10 +31,10 @@ interface UpgradeModalProps {
 type PaymentState = "idle" | "pending" | "success" | "error";
 
 const REASONS = {
-  limit: { title: "Free limit reached", subtitle: "You've used your 1 free generation. Upgrade to keep creating." },
+  limit: { title: "Free limit reached", subtitle: "You've used your 3 free generations. Upgrade to keep creating." },
   expired: { title: "Trial expired", subtitle: "Your trial has ended. Subscribe to continue." },
   blocked: { title: "Access blocked", subtitle: "Your account access is restricted. Please resubscribe." },
-  pro_feature: { title: "Pro feature", subtitle: "This feature is exclusive to the Pro plan." },
+  pro_feature: { title: "Infinity feature", subtitle: "This feature is exclusive to the Infinity plan." },
 };
 
 const STARTER_HIGHLIGHTS = [
@@ -48,11 +48,12 @@ const STARTER_HIGHLIGHTS = [
 
 const PRO_HIGHLIGHTS = [
   "Unlimited content generations",
-  "Content Calendar — plan your whole week",
-  "Performance Insights dashboard",
-  "Style Modes: Bold, Storytelling, Viral",
-  "Multi-variation outputs",
-  "Priority support",
+  "AI Writing Styles (Bold · Viral · Story · Pro)",
+  "Viral Score™ — rate content virality 0–100",
+  "Trending Topics Feed — daily fresh ideas",
+  "Multi-Variation Output (3× per generation)",
+  "Content Calendar + Performance Insights",
+  "Priority AI (2× faster) + Priority Support",
 ];
 
 export function UpgradeModal({ open, onClose, reason = "limit", featureName, targetPlan = "starter" }: UpgradeModalProps) {
@@ -69,12 +70,12 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
   const { title, subtitle } = REASONS[reason];
   const effectiveTitle = reason === "pro_feature" && featureName ? `Unlock ${featureName}` : title;
   const effectiveSubtitle = reason === "pro_feature" && featureName
-    ? `${featureName} is a Pro-exclusive feature. Upgrade to unlock it and more.`
+    ? `${featureName} is an Infinity-exclusive feature. Upgrade to unlock it and more.`
     : subtitle;
 
   const highlights = selectedPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS;
-  const price = selectedPlan === "pro" ? "₹499" : "₹299";
-  const planLabel = selectedPlan === "pro" ? "Pro" : "Starter";
+  const price = selectedPlan === "pro" ? "₹399" : "₹249";
+  const planLabel = selectedPlan === "pro" ? "Infinity" : "Creator";
 
   const handleClose = () => {
     if (paymentState === "pending") return;

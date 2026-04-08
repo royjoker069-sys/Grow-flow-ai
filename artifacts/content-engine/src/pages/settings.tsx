@@ -233,10 +233,12 @@ export default function SettingsPage() {
     }
   }
 
+  const activePlanLabel = sub?.planType === "pro" ? "Infinity" : sub?.planType === "starter" ? "Creator" : "Active";
+  const trialPlanLabel = sub?.planType === "pro" ? "Infinity Trial" : "Creator Trial";
   const planConfig = {
     free: { label: "Free", color: "text-white/50", bg: "bg-white/5 border-white/10", icon: <User className="w-3.5 h-3.5" /> },
-    trial: { label: "Trial", color: "text-violet-300", bg: "bg-violet-500/10 border-violet-500/20", icon: <Zap className="w-3.5 h-3.5" /> },
-    active: { label: "Pro", color: "text-emerald-300", bg: "bg-emerald-500/10 border-emerald-500/20", icon: <Crown className="w-3.5 h-3.5" /> },
+    trial: { label: trialPlanLabel, color: "text-violet-300", bg: "bg-violet-500/10 border-violet-500/20", icon: <Zap className="w-3.5 h-3.5" /> },
+    active: { label: activePlanLabel, color: "text-emerald-300", bg: "bg-emerald-500/10 border-emerald-500/20", icon: <Crown className="w-3.5 h-3.5" /> },
     blocked: { label: "Expired", color: "text-red-300", bg: "bg-red-500/10 border-red-500/20", icon: <AlertTriangle className="w-3.5 h-3.5" /> },
   };
   const plan = planConfig[sub?.plan as keyof typeof planConfig] ?? planConfig.free;
