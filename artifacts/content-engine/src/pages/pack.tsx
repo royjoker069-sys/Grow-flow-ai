@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Package2, Sparkles, Copy, Check, ChevronDown, Crown, Zap,
-  Instagram, Film, LayoutGrid, Twitter, Linkedin, Lock
+  Package2, Sparkles, Copy, Check, ChevronDown, Crown, Lock
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
@@ -138,7 +137,7 @@ export default function ContentPack() {
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/25 to-purple-500/25 border border-violet-500/20 flex items-center justify-center">
-              <Package2 className="w-4.5 h-4.5 text-violet-300" />
+              <Package2 className="w-5 h-5 text-violet-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">

@@ -272,7 +272,7 @@ export default function DailyActionMode() {
               </motion.button>
             ) : (
               <div className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 font-semibold text-sm">
-                <CheckCircle2 className="w-4.5 h-4.5" />
+                <CheckCircle2 className="w-5 h-5" />
                 Posted Today — Come Back Tomorrow
               </div>
             )}

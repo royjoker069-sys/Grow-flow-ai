@@ -165,7 +165,7 @@ export default function CaptionEnhancer() {
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-3 mb-1">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/25 border border-emerald-500/20 flex items-center justify-center">
-              <Wand2 className="w-4.5 h-4.5 text-emerald-300" />
+              <Wand2 className="w-5 h-5 text-emerald-300" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-white">Caption Enhancer</h1>

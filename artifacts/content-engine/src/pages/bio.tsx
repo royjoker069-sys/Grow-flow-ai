@@ -160,7 +160,7 @@ export default function BioGenerator() {
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-3 mb-1">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/25 to-purple-500/25 border border-violet-500/20 flex items-center justify-center">
-              <User className="w-4.5 h-4.5 text-violet-300" />
+              <User className="w-5 h-5 text-violet-300" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-white">Bio Generator</h1>

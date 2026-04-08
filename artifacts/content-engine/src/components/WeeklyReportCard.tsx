@@ -121,7 +121,7 @@ export function WeeklyReportCard() {
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center shrink-0">
-                    <BarChart3 className="w-4.5 h-4.5 text-violet-400" />
+                    <BarChart3 className="w-5 h-5 text-violet-400" />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-white leading-tight">Your Weekly Performance Report</p>

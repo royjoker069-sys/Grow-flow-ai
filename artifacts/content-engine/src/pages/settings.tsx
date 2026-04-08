@@ -385,7 +385,7 @@ export default function SettingsPage() {
         >
           <div className="flex items-start gap-3 flex-1">
             <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/20 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-4.5 h-4.5 text-red-400" />
+              <AlertTriangle className="w-5 h-5 text-red-400" />
             </div>
             <div>
               <p className="text-red-300 font-semibold text-sm">Payment failed</p>
