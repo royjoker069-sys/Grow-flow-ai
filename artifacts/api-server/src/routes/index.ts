@@ -5,6 +5,8 @@ import hooksRouter from "./hooks";
 import subscriptionRouter from "./subscription";
 import ideasRouter from "./ideas";
 import strategyRouter from "./strategy";
+import supportRouter from "./support";
+import settingsRouter from "./settings";
 
 const router: IRouter = Router();
 
@@ -14,5 +16,7 @@ router.use(contentRouter);
 router.use(hooksRouter);
 router.use(ideasRouter);
 router.use(strategyRouter);
+router.use(supportRouter);
+router.use(settingsRouter);
 
 export default router;

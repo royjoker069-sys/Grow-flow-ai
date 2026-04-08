@@ -13,6 +13,8 @@ import {
   CreditCard,
   Lightbulb,
   CalendarDays,
+  HelpCircle,
+  Settings,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -25,6 +27,8 @@ const SIDEBAR_NAV = [
   { path: "/hooks", label: "Viral Hooks", icon: MessageSquareQuote },
   { path: "/history", label: "History", icon: History },
   { path: "/pricing", label: "Plans", icon: CreditCard },
+  { path: "/support", label: "Support", icon: HelpCircle },
+  { path: "/settings", label: "Settings", icon: Settings },
 ];
 
 const BOTTOM_NAV = [

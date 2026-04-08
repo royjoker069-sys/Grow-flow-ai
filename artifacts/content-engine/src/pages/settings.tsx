@@ -1,0 +1,412 @@
+import { useState, useEffect } from "react";
+import { useUser, useClerk } from "@clerk/react";
+import { useLocation } from "wouter";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useSubscriptionStatus } from "@/hooks/useSubscription";
+import {
+  Settings, User, CreditCard, Bell, AlertTriangle,
+  Loader2, Crown, Zap, Shield, Mail,
+  Trash2, X,
+} from "lucide-react";
+import { format } from "date-fns";
+
+interface NotificationPrefs {
+  emailNotifications: boolean;
+  productUpdates: boolean;
+  marketingEmails: boolean;
+}
+
+function ToggleSwitch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => !disabled && onChange(!checked)}
+      disabled={disabled}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none
+        ${checked ? "bg-violet-600" : "bg-white/15"}
+        ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+      `}
+    >
+      <span
+        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200
+          ${checked ? "translate-x-6" : "translate-x-1"}
+        `}
+      />
+    </button>
+  );
+}
+
+function DeleteConfirmModal({ onConfirm, onClose, loading }: {
+  onConfirm: () => void;
+  onClose: () => void;
+  loading: boolean;
+}) {
+  const [confirmText, setConfirmText] = useState("");
+  const isValid = confirmText === "DELETE";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="relative z-10 w-full max-w-md rounded-2xl border border-red-500/25 p-6 space-y-5"
+        style={{ background: "linear-gradient(135deg, rgba(239,68,68,0.08) 0%, rgba(10,4,28,0.98) 100%)" }}
+      >
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/20 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5 text-red-400" />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">Delete Account</h3>
+              <p className="text-red-400/80 text-xs mt-0.5">This action is permanent and irreversible</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="text-white/30 hover:text-white/60 transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2 text-white/60 text-sm">
+          <p>Deleting your account will permanently remove:</p>
+          <ul className="space-y-1 ml-3">
+            {["All generated content history", "Subscription and billing data", "Notification preferences", "Your account and profile"].map(item => (
+              <li key={item} className="flex items-center gap-2 text-white/50 text-xs">
+                <span className="w-1 h-1 rounded-full bg-red-400/60 shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-white/60 text-xs font-medium">
+            Type <span className="text-red-400 font-mono font-semibold">DELETE</span> to confirm
+          </label>
+          <input
+            value={confirmText}
+            onChange={e => setConfirmText(e.target.value)}
+            placeholder="DELETE"
+            className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-red-500/40 focus:ring-1 focus:ring-red-500/20 font-mono"
+          />
+        </div>
+
+        <div className="flex gap-3">
+          <Button
+            variant="ghost"
+            className="flex-1 text-white/50 hover:text-white/80 border border-white/10 rounded-xl"
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={!isValid || loading}
+            onClick={onConfirm}
+            className="flex-1 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-xl disabled:opacity-40"
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete My Account"}
+          </Button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
+
+  const [prefs, setPrefs] = useState<NotificationPrefs>({
+    emailNotifications: true,
+    productUpdates: true,
+    marketingEmails: false,
+  });
+  const [prefsSaving, setPrefsSaving] = useState(false);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then(r => r.json())
+      .then(data => {
+        if (data.notifications) {
+          setPrefs(data.notifications);
+        }
+        setPrefsLoaded(true);
+      })
+      .catch(() => setPrefsLoaded(true));
+  }, []);
+
+  async function updatePref(key: keyof NotificationPrefs, value: boolean) {
+    const updated = { ...prefs, [key]: value };
+    setPrefs(updated);
+    setPrefsSaving(true);
+    try {
+      await fetch("/api/settings/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: value }),
+      });
+    } catch {
+      setPrefs(prefs);
+      toast({ variant: "destructive", title: "Failed to save preference" });
+    } finally {
+      setPrefsSaving(false);
+    }
+  }
+
+  async function handleCancelSubscription() {
+    setCancelLoading(true);
+    try {
+      const res = await fetch("/api/subscription/cancel", { method: "POST" });
+      if (!res.ok) throw new Error();
+      toast({ title: "Subscription cancelled", description: "Access continues until end of billing period." });
+      refetchSub();
+    } catch {
+      toast({ variant: "destructive", title: "Failed to cancel subscription" });
+    } finally {
+      setCancelLoading(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeleteLoading(true);
+    try {
+      const res = await fetch("/api/settings/account", { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      await signOut();
+      navigate("/");
+    } catch {
+      toast({ variant: "destructive", title: "Failed to delete account", description: "Please contact support." });
+    } finally {
+      setDeleteLoading(false);
+      setShowDeleteModal(false);
+    }
+  }
+
+  const planConfig = {
+    free: { label: "Free", color: "text-white/50", bg: "bg-white/5 border-white/10", icon: <User className="w-3.5 h-3.5" /> },
+    trial: { label: "Trial", color: "text-violet-300", bg: "bg-violet-500/10 border-violet-500/20", icon: <Zap className="w-3.5 h-3.5" /> },
+    active: { label: "Pro", color: "text-emerald-300", bg: "bg-emerald-500/10 border-emerald-500/20", icon: <Crown className="w-3.5 h-3.5" /> },
+    blocked: { label: "Expired", color: "text-red-300", bg: "bg-red-500/10 border-red-500/20", icon: <AlertTriangle className="w-3.5 h-3.5" /> },
+  };
+  const plan = planConfig[sub?.plan as keyof typeof planConfig] ?? planConfig.free;
+
+  const memberSince = user?.createdAt ? format(new Date(user.createdAt), "MMMM yyyy") : null;
+
+  return (
+    <div className="space-y-6 pb-16 max-w-2xl mx-auto">
+      {showDeleteModal && (
+        <DeleteConfirmModal
+          onConfirm={handleDeleteAccount}
+          onClose={() => setShowDeleteModal(false)}
+          loading={deleteLoading}
+        />
+      )}
+
+      <div>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
+          <Settings className="w-7 h-7 text-white/60" />
+          Settings
+        </h1>
+        <p className="text-white/40 text-sm">Manage your account, subscription, and preferences.</p>
+      </div>
+
+      {/* Account Info */}
+      <section className="rounded-2xl border border-white/8 overflow-hidden" style={{ background: "rgba(255,255,255,0.02)" }}>
+        <div className="px-5 py-4 border-b border-white/6 flex items-center gap-2">
+          <User className="w-4 h-4 text-white/40" />
+          <h2 className="text-white/80 font-semibold text-sm">Account</h2>
+        </div>
+        <div className="p-5 space-y-4">
+          <div className="flex items-center gap-3">
+            {user?.imageUrl && (
+              <img src={user.imageUrl} alt="" className="w-12 h-12 rounded-full border border-white/10" />
+            )}
+            <div>
+              <p className="text-white font-semibold">{user?.fullName || "User"}</p>
+              {memberSince && <p className="text-white/40 text-xs mt-0.5">Member since {memberSince}</p>}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3">
+            <div className="flex items-center gap-3 rounded-xl bg-black/20 border border-white/5 px-4 py-3">
+              <Mail className="w-4 h-4 text-white/30 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-white/40 text-[10px] font-medium uppercase tracking-wider">Email Address</p>
+                <p className="text-white/80 text-sm truncate">{user?.primaryEmailAddress?.emailAddress ?? "—"}</p>
+              </div>
+              <span className="text-[10px] text-white/25 font-medium border border-white/8 rounded px-1.5 py-0.5">Managed by Clerk</span>
+            </div>
+
+            {user?.username && (
+              <div className="flex items-center gap-3 rounded-xl bg-black/20 border border-white/5 px-4 py-3">
+                <User className="w-4 h-4 text-white/30 shrink-0" />
+                <div>
+                  <p className="text-white/40 text-[10px] font-medium uppercase tracking-wider">Username</p>
+                  <p className="text-white/80 text-sm">@{user.username}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Subscription */}
+      <section className="rounded-2xl border border-white/8 overflow-hidden" style={{ background: "rgba(255,255,255,0.02)" }}>
+        <div className="px-5 py-4 border-b border-white/6 flex items-center gap-2">
+          <CreditCard className="w-4 h-4 text-white/40" />
+          <h2 className="text-white/80 font-semibold text-sm">Subscription</h2>
+        </div>
+        <div className="p-5 space-y-4">
+          <div className={`flex items-center gap-3 rounded-xl border ${plan.bg} px-4 py-3`}>
+            <span className={plan.color}>{plan.icon}</span>
+            <div className="flex-1">
+              <p className={`font-semibold text-sm ${plan.color}`}>{plan.label} Plan</p>
+              {sub?.plan === "trial" && sub.trialDaysLeft !== null && (
+                <p className="text-violet-300/60 text-xs mt-0.5">{sub.trialDaysLeft} day{sub.trialDaysLeft !== 1 ? "s" : ""} remaining in trial</p>
+              )}
+              {sub?.plan === "active" && (
+                <p className="text-emerald-300/60 text-xs mt-0.5">Unlimited generations active</p>
+              )}
+              {sub?.plan === "free" && (
+                <p className="text-white/40 text-xs mt-0.5">{sub.generationsUsed}/1 free generation used</p>
+              )}
+            </div>
+            {(sub?.plan === "free" || sub?.plan === "blocked" || sub?.plan === "trial") && (
+              <Button
+                size="sm"
+                onClick={() => navigate("/pricing")}
+                className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs rounded-lg shrink-0 shadow shadow-violet-900/30"
+              >
+                <Zap className="w-3 h-3 mr-1.5" /> Upgrade
+              </Button>
+            )}
+          </div>
+
+          {sub?.plan === "active" && (
+            <div className="flex items-center justify-between pt-1">
+              <div>
+                <p className="text-white/60 text-sm font-medium">Cancel Subscription</p>
+                <p className="text-white/35 text-xs mt-0.5">Your access continues until the end of the billing period.</p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={cancelLoading}
+                onClick={handleCancelSubscription}
+                className="text-red-400/70 hover:text-red-400 hover:bg-red-500/10 border border-white/8 hover:border-red-500/20 text-xs rounded-lg shrink-0"
+              >
+                {cancelLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Cancel"}
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Notification Preferences */}
+      <section className="rounded-2xl border border-white/8 overflow-hidden" style={{ background: "rgba(255,255,255,0.02)" }}>
+        <div className="px-5 py-4 border-b border-white/6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Bell className="w-4 h-4 text-white/40" />
+            <h2 className="text-white/80 font-semibold text-sm">Notifications</h2>
+          </div>
+          {prefsSaving && <Loader2 className="w-3.5 h-3.5 text-white/30 animate-spin" />}
+        </div>
+        <div className="p-5 space-y-5">
+          {!prefsLoaded ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <div className="h-3.5 w-32 bg-white/5 rounded animate-pulse" />
+                    <div className="h-2.5 w-48 bg-white/3 rounded animate-pulse" />
+                  </div>
+                  <div className="w-11 h-6 bg-white/5 rounded-full animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              {[
+                {
+                  key: "emailNotifications" as const,
+                  label: "Account Emails",
+                  desc: "Important account updates, security alerts, and billing notifications",
+                  icon: Shield,
+                  iconColor: "text-blue-400",
+                },
+                {
+                  key: "productUpdates" as const,
+                  label: "Product Updates",
+                  desc: "New features, improvements, and platform announcements",
+                  icon: Zap,
+                  iconColor: "text-violet-400",
+                },
+                {
+                  key: "marketingEmails" as const,
+                  label: "Marketing & Tips",
+                  desc: "Content creation tips, success stories, and promotional offers",
+                  icon: Mail,
+                  iconColor: "text-amber-400",
+                },
+              ].map(({ key, label, desc, icon: Icon, iconColor }) => (
+                <div key={key} className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} />
+                    <div>
+                      <p className="text-white/80 text-sm font-medium">{label}</p>
+                      <p className="text-white/35 text-xs mt-0.5 leading-relaxed">{desc}</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={prefs[key]}
+                    onChange={(v) => updatePref(key, v)}
+                    disabled={prefsSaving}
+                  />
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Danger Zone */}
+      <section className="rounded-2xl border border-red-500/15 overflow-hidden" style={{ background: "rgba(239,68,68,0.03)" }}>
+        <div className="px-5 py-4 border-b border-red-500/10 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-red-400/60" />
+          <h2 className="text-red-400/80 font-semibold text-sm">Danger Zone</h2>
+        </div>
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-white/70 text-sm font-medium">Delete Account</p>
+              <p className="text-white/35 text-xs mt-0.5 leading-relaxed max-w-xs">
+                Permanently delete your account and all associated data. This cannot be undone.
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowDeleteModal(true)}
+              className="text-red-400/60 hover:text-red-400 hover:bg-red-500/10 border border-red-500/15 hover:border-red-500/30 text-xs rounded-lg shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Delete Account
+            </Button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

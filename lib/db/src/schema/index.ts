@@ -19,3 +19,4 @@
 
 export * from "./contentGenerations";
 export * from "./users";
+export * from "./supportMessages";
