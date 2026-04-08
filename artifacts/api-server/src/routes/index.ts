@@ -15,6 +15,8 @@ import improveCompetitorRouter from "./improve-competitor";
 import earlyAccessRouter from "./early-access";
 import bioRouter from "./bio";
 import captionRouter from "./caption";
+import dailyRouter from "./daily";
+import contentPackRouter from "./content-pack";
 
 const router: IRouter = Router();
 
@@ -34,5 +36,7 @@ router.use(improveCompetitorRouter);
 router.use(earlyAccessRouter);
 router.use(bioRouter);
 router.use(captionRouter);
+router.use(dailyRouter);
+router.use(contentPackRouter);
 
 export default router;

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { NotificationBanner } from "./NotificationBanner";
 import { NotificationPermissionModal } from "./NotificationPermissionModal";
 import { ReferralPopup } from "./ReferralPopup";
@@ -28,6 +28,8 @@ import {
   TrendingUp,
   Swords,
   User,
+  Flame,
+  Package2,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -47,11 +49,13 @@ const NAV_GROUPS = [
       { path: "/improve", label: "Improve Competitor", icon: Swords },
       { path: "/bio", label: "Bio Generator", icon: User },
       { path: "/caption", label: "Caption Enhancer", icon: Wand2 },
+      { path: "/pack", label: "Content Pack", icon: Package2 },
     ],
   },
   {
     label: "Plan",
     items: [
+      { path: "/daily", label: "Daily Growth Plan", icon: Flame },
       { path: "/strategy", label: "7-Day Strategy", icon: CalendarDays },
       { path: "/calendar", label: "Content Calendar", icon: Calendar, pro: true },
       { path: "/insights", label: "Analytics", icon: BarChart3, pro: true },
@@ -147,6 +151,7 @@ function NavItem({
   isActive,
   onClick,
   showDot,
+  badge,
 }: {
   path: string;
   label: string;
@@ -156,6 +161,7 @@ function NavItem({
   isActive: boolean;
   onClick?: () => void;
   showDot?: boolean;
+  badge?: ReactNode;
 }) {
   const isLocked = pro && !isPro;
 
@@ -179,6 +185,7 @@ function NavItem({
           className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-violet-400" : ""}`}
         />
         <span className="text-sm flex-1 truncate">{label}</span>
+        {badge}
         {isLocked && <Lock className="w-3 h-3 text-violet-500/40 flex-shrink-0" />}
         {pro && isPro && (
           <span className="text-[9px] font-bold text-violet-400 bg-violet-500/10 border border-violet-500/20 rounded-full px-1.5 py-0.5 flex-shrink-0">
@@ -208,6 +215,15 @@ function SidebarContent({
   location: string;
   onClick?: () => void;
 }) {
+  const [streak, setStreak] = useState<number>(0);
+  useEffect(() => {
+    if (!user) return;
+    fetch("/api/daily/streak")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d?.streak) setStreak(d.streak); })
+      .catch(() => {});
+  }, [user]);
+
   return (
     <>
       <div className="px-5 py-4 flex items-center gap-2">
@@ -240,6 +256,11 @@ function SidebarContent({
                     (sub?.generationsUsed ?? 0) >= 1 &&
                     !(pro && !isPro)
                   }
+                  badge={path === "/daily" && streak > 0 ? (
+                    <span className="text-[10px] font-bold text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-full px-1.5 py-0.5 flex-shrink-0 flex items-center gap-0.5">
+                      🔥{streak}
+                    </span>
+                  ) : undefined}
                 />
               ))}
             </div>

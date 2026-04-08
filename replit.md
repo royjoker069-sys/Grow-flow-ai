@@ -51,14 +51,14 @@ A premium, mobile-first AI-powered content generation SaaS. Converts one idea in
 
 ### Backend (`artifacts/api-server/`)
 - Express 5 + Clerk middleware
-- Routes: `/api/content/generate`, `/api/content/variations`, `/api/content/history`, `/api/hooks/generate`, `/api/content/stats`, `/api/ideas/generate`, `/api/strategy/generate`, `/api/support`, `/api/settings/*`, `/api/favorites`, `/api/favorites/content`, `/api/favorites/:id`, `/api/subscription/status|create|verify|cancel|webhook`
+- Routes: `/api/content/generate`, `/api/content/variations`, `/api/content/history`, `/api/hooks/generate`, `/api/content/stats`, `/api/ideas/generate`, `/api/strategy/generate`, `/api/support`, `/api/settings/*`, `/api/favorites`, `/api/favorites/content`, `/api/favorites/:id`, `/api/subscription/status|create|verify|cancel|webhook`, `/api/bio/generate`, `/api/caption/enhance`, `/api/daily/today|complete|streak`, `/api/content/pack`
 - OpenAI `gpt-5.2` for content generation
 - All routes require auth (`getAuth` from `@clerk/express`)
 - Subscription status computes monthly generation count for Starter plan enforcement
 
 ### Database (`lib/db/`)
 - PostgreSQL via Drizzle ORM
-- Tables: `content_generations`, `users` (with `planType`, `subscriptionStatus`, Razorpay fields, `weeklyDigest` notification pref), `support_messages`, `favorites` (userId + generationId composite PK)
+- Tables: `content_generations`, `users` (with `planType`, `subscriptionStatus`, Razorpay fields, `weeklyDigest` notification pref, `currentStreak` int, `lastStreakDate` text), `support_messages`, `favorites` (userId + generationId composite PK), `daily_plans` (id, userId, date, idea, hook, cta, completedAt, createdAt)
 
 ## Key Commands
 

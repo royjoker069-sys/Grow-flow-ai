@@ -1355,6 +1355,25 @@ export default function Generate() {
             </div>
 
             <CampaignScorePanel data={generatedContent} analysis={contentAnalysis} analysisLoading={analysisLoading} />
+
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6 }}
+              className="rounded-xl border border-violet-500/20 bg-gradient-to-r from-violet-500/8 to-purple-500/6 p-4 flex items-center gap-3"
+            >
+              <div className="w-9 h-9 rounded-xl bg-violet-500/20 flex items-center justify-center text-lg shrink-0">📦</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-white/80">Want Reel Script + Carousel + LinkedIn too?</p>
+                <p className="text-xs text-white/40 mt-0.5">Content Pack generates all 5 formats from one idea</p>
+              </div>
+              <a
+                href={`/pack?idea=${encodeURIComponent(generatedContent?.idea ?? "")}`}
+                className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition-all"
+              >
+                <Crown className="w-3.5 h-3.5" /> Try Pack
+              </a>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

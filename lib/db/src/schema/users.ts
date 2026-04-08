@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("users", {
   id: text("id").primaryKey(),
@@ -19,6 +19,8 @@ export const usersTable = pgTable("users", {
   referralCode: text("referral_code").unique(),
   referralUsedCode: text("referral_used_code"),
   hasSeenReferralPopup: boolean("has_seen_referral_popup").notNull().default(false),
+  currentStreak: integer("current_streak").notNull().default(0),
+  lastStreakDate: text("last_streak_date"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
