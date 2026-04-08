@@ -154,7 +154,7 @@ router.post("/subscription/create", requireAuth, async (req: any, res): Promise<
         period: "monthly",
         interval: 1,
         item: {
-          name: `Content Engine AI ${effectivePlan === "pro" ? "Pro" : "Starter"}`,
+          name: `GrowFlow AI ${effectivePlan === "pro" ? "Pro" : "Starter"}`,
           amount,
           currency: "INR",
           description: effectivePlan === "pro" ? "Unlimited generations + Priority AI" : "50 generations/month",
@@ -169,7 +169,7 @@ router.post("/subscription/create", requireAuth, async (req: any, res): Promise<
     let customerId = user.razorpayCustomerId;
     if (!customerId) {
       const customer = await razorpay.customers.create({
-        name: (auth?.sessionClaims?.name as string) || "Content Engine User",
+        name: (auth?.sessionClaims?.name as string) || "GrowFlow AI User",
         email: user.email || "",
       });
       customerId = customer.id;
@@ -267,6 +267,30 @@ router.post("/subscription/cancel", requireAuth, async (req: any, res): Promise<
     .where(eq(usersTable.id, req.userId));
 
   res.json({ success: true, message: "Subscription cancelled" });
+});
+
+router.post("/subscription/retry", requireAuth, async (req: any, res): Promise<void> => {
+  const razorpay = getRazorpay();
+  const user = await getOrCreateUser(req.userId);
+
+  if (razorpay && user.razorpaySubscriptionId) {
+    try {
+      await razorpay.subscriptions.cancel(user.razorpaySubscriptionId, false);
+    } catch (e) {
+      console.error("Razorpay cancel (retry) error:", e);
+    }
+  }
+
+  const previousPlan = (user.planType === "pro" ? "pro" : "starter") as "starter" | "pro";
+
+  await db.update(usersTable)
+    .set({
+      subscriptionStatus: "free",
+      razorpaySubscriptionId: null,
+    })
+    .where(eq(usersTable.id, req.userId));
+
+  res.json({ success: true, planType: previousPlan });
 });
 
 router.post("/subscription/webhook", async (req: any, res): Promise<void> => {

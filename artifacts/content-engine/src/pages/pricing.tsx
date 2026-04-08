@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSubscriptionStatus, useCreateSubscription, useVerifySubscription, useCancelSubscription } from "@/hooks/useSubscription";
+import { BuyMeCoffeeModal } from "@/components/BuyMeCoffeeModal";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import {
@@ -148,6 +149,7 @@ export default function Pricing() {
   const cancelSub = useCancelSubscription();
   const { toast } = useToast();
   const [checkoutLoading, setCheckoutLoading] = useState<"starter" | "pro" | null>(null);
+  const [showCoffeeModal, setShowCoffeeModal] = useState(false);
 
   const handleSubscribe = async (planType: "starter" | "pro") => {
     setCheckoutLoading(planType);
@@ -165,7 +167,7 @@ export default function Pricing() {
       const options = {
         key: data.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
         subscription_id: data.subscriptionId,
-        name: "Content Engine AI",
+        name: "GrowFlow AI",
         description: `${planLabel} — 7-day free trial`,
         theme: { color: "#7c3aed" },
         handler: async (response: any) => {
@@ -177,16 +179,21 @@ export default function Pricing() {
               planType,
             });
             toast({
-              title: `🎉 ${planType === "pro" ? "Pro" : "Starter"} trial started!`,
-              description: "You have 7 days free. Enjoy!",
+              title: `🎉 ${planType === "pro" ? "Pro" : "Starter"} plan activated!`,
+              description: "Your 7-day free trial has started. Start creating!",
             });
           } catch {
-            toast({ variant: "destructive", title: "Payment verification failed. Contact support." });
+            toast({ variant: "destructive", title: "Payment verification failed. Please contact support." });
           } finally {
             setCheckoutLoading(null);
           }
         },
-        modal: { ondismiss: () => setCheckoutLoading(null) },
+        modal: {
+          ondismiss: () => {
+            setCheckoutLoading(null);
+            toast({ title: "Payment incomplete", description: "No charge was made. You can try again anytime." });
+          },
+        },
       };
 
       const rzp = new window.Razorpay(options);
@@ -398,6 +405,38 @@ export default function Pricing() {
           </div>
         ))}
       </div>
+
+      <div className="rounded-2xl border border-amber-500/15 overflow-hidden" style={{ background: "linear-gradient(135deg, rgba(245,158,11,0.04) 0%, rgba(10,4,28,0.95) 100%)" }}>
+        <div className="p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
+          <div className="flex flex-col items-center sm:items-start flex-1 text-center sm:text-left">
+            <div className="text-3xl mb-3">☕</div>
+            <h3 className="text-white font-bold text-lg mb-1">Support GrowFlow AI</h3>
+            <p className="text-white/45 text-sm leading-relaxed max-w-sm">
+              Not ready for a plan? Buy us a coffee and help keep GrowFlow alive, growing, and always improving.
+            </p>
+          </div>
+          <div className="flex gap-3 shrink-0">
+            <button
+              onClick={() => setShowCoffeeModal(true)}
+              className="flex flex-col items-center gap-1 px-5 py-3.5 rounded-xl border border-amber-500/25 hover:border-amber-500/50 hover:bg-amber-500/5 transition-all duration-200 text-center group"
+            >
+              <span className="text-xl">☕</span>
+              <span className="text-white/70 font-semibold text-sm group-hover:text-white transition-colors">₹49</span>
+              <span className="text-white/30 text-[10px]">Quick coffee</span>
+            </button>
+            <button
+              onClick={() => setShowCoffeeModal(true)}
+              className="flex flex-col items-center gap-1 px-5 py-3.5 rounded-xl border border-violet-500/25 hover:border-violet-500/50 hover:bg-violet-500/5 transition-all duration-200 text-center group"
+            >
+              <span className="text-xl">☕☕</span>
+              <span className="text-white/70 font-semibold text-sm group-hover:text-white transition-colors">₹99</span>
+              <span className="text-white/30 text-[10px]">Big coffee</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <BuyMeCoffeeModal open={showCoffeeModal} onClose={() => setShowCoffeeModal(false)} />
     </div>
   );
 }

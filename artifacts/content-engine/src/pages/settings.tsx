@@ -4,11 +4,12 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useSubscriptionStatus } from "@/hooks/useSubscription";
+import { useSubscriptionStatus, useRetrySubscription } from "@/hooks/useSubscription";
+import { UpgradeModal } from "@/components/UpgradeModal";
 import {
   Settings, User, CreditCard, Bell, AlertTriangle,
   Loader2, Crown, Zap, Shield, Mail,
-  Trash2, X,
+  Trash2, X, RefreshCcw,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -138,6 +139,9 @@ export default function SettingsPage() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [retryLoading, setRetryLoading] = useState(false);
+  const retrySub = useRetrySubscription();
 
   useEffect(() => {
     fetch("/api/settings")
@@ -185,6 +189,18 @@ export default function SettingsPage() {
       toast({ variant: "destructive", title: "Failed to save preference" });
     } finally {
       setPrefsSaving(false);
+    }
+  }
+
+  async function handleRetryPayment() {
+    setRetryLoading(true);
+    try {
+      await retrySub.mutateAsync();
+      setShowUpgradeModal(true);
+    } catch {
+      toast({ variant: "destructive", title: "Something went wrong", description: "Please try again or contact support." });
+    } finally {
+      setRetryLoading(false);
     }
   }
 
@@ -237,6 +253,13 @@ export default function SettingsPage() {
         />
       )}
 
+      <UpgradeModal
+        open={showUpgradeModal}
+        onClose={() => { setShowUpgradeModal(false); refetchSub(); }}
+        reason="blocked"
+        targetPlan={(sub?.planType === "pro" ? "pro" : "starter") as "starter" | "pro"}
+      />
+
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
           <Settings className="w-7 h-7 text-white/60" />
@@ -284,6 +307,39 @@ export default function SettingsPage() {
           </div>
         </div>
       </section>
+
+      {sub?.plan === "blocked" && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-xl border border-red-500/30 p-4 flex flex-col sm:flex-row sm:items-center gap-4"
+          style={{ background: "linear-gradient(135deg, rgba(239,68,68,0.07) 0%, rgba(10,4,28,0.95) 100%)" }}
+        >
+          <div className="flex items-start gap-3 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/20 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4.5 h-4.5 text-red-400" />
+            </div>
+            <div>
+              <p className="text-red-300 font-semibold text-sm">Payment failed</p>
+              <p className="text-white/45 text-xs mt-0.5 leading-relaxed">
+                We couldn't process your payment. Update your payment method to restore full access.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleRetryPayment}
+            disabled={retryLoading}
+            className="bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 hover:border-red-500/50 font-semibold text-xs rounded-lg shrink-0 transition-all"
+          >
+            {retryLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <><RefreshCcw className="w-3.5 h-3.5 mr-1.5" /> Update payment method</>
+            )}
+          </Button>
+        </motion.div>
+      )}
 
       {/* Subscription */}
       <section className="rounded-2xl border border-white/8 overflow-hidden" style={{ background: "rgba(255,255,255,0.02)" }}>

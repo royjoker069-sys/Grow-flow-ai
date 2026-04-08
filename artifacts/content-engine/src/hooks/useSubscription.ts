@@ -99,3 +99,48 @@ export function useCancelSubscription() {
     },
   });
 }
+
+export function useRetrySubscription() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const token = await getToken();
+      return fetchWithAuth(`${BASE}/api/subscription/retry`, token!, { method: "POST" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+    },
+  });
+}
+
+export function useCreateTipOrder() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (params: { amount: 4900 | 9900 }) => {
+      const token = await getToken();
+      return fetchWithAuth(`${BASE}/api/payment/tip/create`, token!, {
+        method: "POST",
+        body: JSON.stringify(params),
+      });
+    },
+  });
+}
+
+export function useVerifyTipOrder() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: {
+      razorpay_order_id: string;
+      razorpay_payment_id: string;
+      razorpay_signature: string;
+      amount?: number;
+    }) => {
+      const token = await getToken();
+      return fetchWithAuth(`${BASE}/api/payment/tip/verify`, token!, {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+    },
+  });
+}

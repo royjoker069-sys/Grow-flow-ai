@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Zap, Check, Loader2, Crown, Lock } from "lucide-react";
+import { X, Zap, Check, Loader2, Crown, Lock, AlertCircle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCreateSubscription, useVerifySubscription } from "@/hooks/useSubscription";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +28,8 @@ interface UpgradeModalProps {
   targetPlan?: "starter" | "pro";
 }
 
+type PaymentState = "idle" | "pending" | "success" | "error";
+
 const REASONS = {
   limit: { title: "Free limit reached", subtitle: "You've used your 1 free generation. Upgrade to keep creating." },
   expired: { title: "Trial expired", subtitle: "Your trial has ended. Subscribe to continue." },
@@ -54,7 +56,7 @@ const PRO_HIGHLIGHTS = [
 ];
 
 export function UpgradeModal({ open, onClose, reason = "limit", featureName, targetPlan = "starter" }: UpgradeModalProps) {
-  const [loading, setLoading] = useState(false);
+  const [paymentState, setPaymentState] = useState<PaymentState>("idle");
   const [selectedPlan, setSelectedPlan] = useState<"starter" | "pro">(
     reason === "pro_feature" ? "pro" : targetPlan
   );
@@ -74,13 +76,19 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
   const price = selectedPlan === "pro" ? "₹499" : "₹299";
   const planLabel = selectedPlan === "pro" ? "Pro" : "Starter";
 
+  const handleClose = () => {
+    if (paymentState === "pending") return;
+    setPaymentState("idle");
+    onClose();
+  };
+
   const handleCheckout = async () => {
-    setLoading(true);
+    setPaymentState("pending");
     try {
       const loaded = await loadRazorpay();
       if (!loaded) {
-        toast({ variant: "destructive", title: "Could not load Razorpay. Check your connection." });
-        setLoading(false);
+        toast({ variant: "destructive", title: "Could not load payment gateway. Check your connection." });
+        setPaymentState("idle");
         return;
       }
 
@@ -92,6 +100,7 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
         name: "GrowFlow AI",
         description: `${planLabel} plan · ${price}/month`,
         theme: { color: "#7c3aed" },
+        prefill: {},
         handler: async (response: any) => {
           try {
             await verifySub.mutateAsync({
@@ -101,35 +110,36 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
               planType: selectedPlan,
             });
             queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
-            toast({ title: `🎉 ${planLabel} activated!`, description: "Enjoy your new plan!" });
-            onClose();
+            setPaymentState("success");
           } catch {
-            toast({ variant: "destructive", title: "Payment verification failed" });
-          } finally {
-            setLoading(false);
+            setPaymentState("error");
           }
         },
-        modal: { ondismiss: () => setLoading(false) },
+        modal: {
+          ondismiss: () => {
+            setPaymentState((prev) => (prev === "pending" ? "error" : prev));
+          },
+        },
       };
 
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch (err: any) {
       toast({ variant: "destructive", title: err.message || "Failed to start checkout" });
-      setLoading(false);
+      setPaymentState("idle");
     }
   };
 
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={onClose}
+            onClick={handleClose}
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
@@ -146,74 +156,164 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
             <div className="h-0.5 w-full bg-gradient-to-r from-violet-600 via-purple-500 to-violet-600" />
 
             <div className="p-6">
-              <div className="flex items-start justify-between mb-5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/25 flex items-center justify-center">
-                    {reason === "pro_feature" ? <Lock className="w-4 h-4 text-violet-400" /> : <Crown className="w-4 h-4 text-violet-400" />}
-                  </div>
-                  <div>
-                    <h2 className="font-bold text-white text-base leading-tight">{effectiveTitle}</h2>
-                    <p className="text-white/50 text-xs mt-0.5">{effectiveSubtitle}</p>
-                  </div>
-                </div>
-                <button onClick={onClose} className="text-white/30 hover:text-white/60 transition-colors p-1">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+              <AnimatePresence mode="wait">
 
-              <div className="flex gap-2 mb-4">
-                {(["starter", "pro"] as const).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setSelectedPlan(p)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 ${
-                      selectedPlan === p
-                        ? "bg-violet-600/25 border-violet-500/50 text-violet-200"
-                        : "border-white/8 text-white/40 hover:text-white/60 hover:border-white/15"
-                    }`}
+                {paymentState === "success" ? (
+                  <motion.div
+                    key="success"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex flex-col items-center text-center py-4"
                   >
-                    {p === "pro" ? "Pro · ₹499/mo" : "Starter · ₹299/mo"}
-                    {p === "pro" && <span className="ml-1 text-[9px] text-violet-400">★ Best</span>}
-                  </button>
-                ))}
-              </div>
+                    <motion.div
+                      initial={{ scale: 0, rotate: -20 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: "spring", stiffness: 180, damping: 12, delay: 0.05 }}
+                      className="w-18 h-18 rounded-full bg-emerald-500/15 border-2 border-emerald-500/40 flex items-center justify-center mb-5"
+                      style={{ width: 72, height: 72 }}
+                    >
+                      <Check className="w-9 h-9 text-emerald-400" strokeWidth={2.5} />
+                    </motion.div>
 
-              <div className="rounded-xl border border-white/6 bg-white/[0.02] p-4 mb-5">
-                <div className="flex items-end gap-1 mb-3">
-                  <span className="text-3xl font-bold text-white">{price}</span>
-                  <span className="text-white/40 text-sm mb-0.5">/month</span>
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 rounded-full px-2.5 py-0.5 font-medium">
-                    <Zap className="w-2.5 h-2.5" /> {planLabel} plan
-                  </span>
-                </div>
-                <ul className="space-y-1.5">
-                  {highlights.map((h) => (
-                    <li key={h} className="flex items-center gap-2 text-xs text-white/70">
-                      <Check className="w-3.5 h-3.5 text-violet-400 flex-shrink-0" />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2 }}
+                    >
+                      <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-violet-300 bg-violet-500/10 border border-violet-500/20 rounded-full px-3 py-1 mb-3">
+                        <Sparkles className="w-3 h-3" /> {planLabel} plan activated
+                      </div>
+                      <h2 className="text-2xl font-bold text-white mb-2">You're all set! 🎉</h2>
+                      <p className="text-white/50 text-sm leading-relaxed mb-5 max-w-xs mx-auto">
+                        Your {planLabel} plan is now active. Start turning ideas into content across all 4 platforms.
+                      </p>
 
-              <Button
-                className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40 mb-2"
-                onClick={handleCheckout}
-                disabled={loading}
-              >
-                {loading ? (
-                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Opening checkout...</>
+                      <ul className="space-y-1.5 text-left mb-6 max-w-xs mx-auto">
+                        {(selectedPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS).slice(0, 3).map(h => (
+                          <li key={h} className="flex items-center gap-2 text-xs text-white/60">
+                            <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <Button
+                        className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40"
+                        onClick={handleClose}
+                      >
+                        <Zap className="w-4 h-4 mr-2" /> Start creating
+                      </Button>
+                    </motion.div>
+                  </motion.div>
+                ) : paymentState === "error" ? (
+                  <motion.div
+                    key="error"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex flex-col items-center text-center py-4"
+                  >
+                    <div
+                      className="rounded-full bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4"
+                      style={{ width: 64, height: 64 }}
+                    >
+                      <AlertCircle className="w-8 h-8 text-amber-400" />
+                    </div>
+                    <h2 className="text-xl font-bold text-white mb-2">Payment incomplete</h2>
+                    <p className="text-white/50 text-sm leading-relaxed mb-1 max-w-xs mx-auto">
+                      Your payment wasn't completed. No charge was made.
+                    </p>
+                    <p className="text-white/30 text-xs mb-6">
+                      You can try again — your card details are pre-filled.
+                    </p>
+                    <Button
+                      className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40 mb-3"
+                      onClick={handleCheckout}
+                    >
+                      <Zap className="w-4 h-4 mr-2" /> Try again
+                    </Button>
+                    <button
+                      onClick={handleClose}
+                      className="text-xs text-white/30 hover:text-white/50 transition-colors"
+                    >
+                      Maybe later
+                    </button>
+                  </motion.div>
                 ) : (
-                  <><Zap className="w-4 h-4 mr-2" /> Get {planLabel}</>
-                )}
-              </Button>
+                  <motion.div key="checkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    <div className="flex items-start justify-between mb-5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/25 flex items-center justify-center">
+                          {reason === "pro_feature" ? <Lock className="w-4 h-4 text-violet-400" /> : <Crown className="w-4 h-4 text-violet-400" />}
+                        </div>
+                        <div>
+                          <h2 className="font-bold text-white text-base leading-tight">{effectiveTitle}</h2>
+                          <p className="text-white/50 text-xs mt-0.5">{effectiveSubtitle}</p>
+                        </div>
+                      </div>
+                      <button onClick={handleClose} className="text-white/30 hover:text-white/60 transition-colors p-1">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
 
-              <button
-                onClick={() => { onClose(); setLocation("/pricing"); }}
-                className="w-full text-center text-xs text-white/30 hover:text-white/50 transition-colors py-1"
-              >
-                Compare all plans
-              </button>
+                    <div className="flex gap-2 mb-4">
+                      {(["starter", "pro"] as const).map(p => (
+                        <button
+                          key={p}
+                          onClick={() => setSelectedPlan(p)}
+                          className={`flex-1 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 ${
+                            selectedPlan === p
+                              ? "bg-violet-600/25 border-violet-500/50 text-violet-200"
+                              : "border-white/8 text-white/40 hover:text-white/60 hover:border-white/15"
+                          }`}
+                        >
+                          {p === "pro" ? "Pro · ₹499/mo" : "Starter · ₹299/mo"}
+                          {p === "pro" && <span className="ml-1 text-[9px] text-violet-400">★ Best</span>}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl border border-white/6 bg-white/[0.02] p-4 mb-5">
+                      <div className="flex items-end gap-1 mb-3">
+                        <span className="text-3xl font-bold text-white">{price}</span>
+                        <span className="text-white/40 text-sm mb-0.5">/month</span>
+                        <span className="ml-auto inline-flex items-center gap-1 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 rounded-full px-2.5 py-0.5 font-medium">
+                          <Zap className="w-2.5 h-2.5" /> {planLabel} plan
+                        </span>
+                      </div>
+                      <ul className="space-y-1.5">
+                        {highlights.map((h) => (
+                          <li key={h} className="flex items-center gap-2 text-xs text-white/70">
+                            <Check className="w-3.5 h-3.5 text-violet-400 flex-shrink-0" />
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <Button
+                      className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40 mb-2"
+                      onClick={handleCheckout}
+                      disabled={paymentState === "pending"}
+                    >
+                      {paymentState === "pending" ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Opening checkout...</>
+                      ) : (
+                        <><Zap className="w-4 h-4 mr-2" /> Get {planLabel}</>
+                      )}
+                    </Button>
+
+                    <button
+                      onClick={() => { handleClose(); setLocation("/pricing"); }}
+                      className="w-full text-center text-xs text-white/30 hover:text-white/50 transition-colors py-1"
+                    >
+                      Compare all plans
+                    </button>
+                  </motion.div>
+                )}
+
+              </AnimatePresence>
             </div>
           </motion.div>
         </div>
