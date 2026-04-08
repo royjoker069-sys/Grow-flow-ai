@@ -15,6 +15,7 @@ import IdeasGenerator from "./pages/ideas";
 import StrategyPlanner from "./pages/strategy";
 import Support from "./pages/support";
 import SettingsPage from "./pages/settings";
+import Saved from "./pages/saved";
 import NotFound from "./pages/not-found";
 import { Layout } from "./components/layout";
 
@@ -171,6 +172,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/pricing"><ProtectedRoute component={Pricing} /></Route>
           <Route path="/support"><ProtectedRoute component={Support} /></Route>
           <Route path="/settings"><ProtectedRoute component={SettingsPage} /></Route>
+          <Route path="/saved"><ProtectedRoute component={Saved} /></Route>
           
           <Route component={NotFound} />
         </Switch>

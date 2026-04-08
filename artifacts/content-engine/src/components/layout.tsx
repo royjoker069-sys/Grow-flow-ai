@@ -15,6 +15,8 @@ import {
   CalendarDays,
   HelpCircle,
   Settings,
+  Heart,
+  Globe2,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -25,6 +27,7 @@ const SIDEBAR_NAV = [
   { path: "/ideas", label: "Idea Generator", icon: Lightbulb },
   { path: "/strategy", label: "7-Day Strategy", icon: CalendarDays },
   { path: "/hooks", label: "Viral Hooks", icon: MessageSquareQuote },
+  { path: "/saved", label: "Saved", icon: Heart },
   { path: "/history", label: "History", icon: History },
   { path: "/pricing", label: "Plans", icon: CreditCard },
   { path: "/support", label: "Support", icon: HelpCircle },
@@ -34,7 +37,7 @@ const SIDEBAR_NAV = [
 const BOTTOM_NAV = [
   { path: "/generate", label: "Generate", icon: Wand2 },
   { path: "/ideas", label: "Ideas", icon: Lightbulb },
-  { path: "/strategy", label: "Strategy", icon: CalendarDays },
+  { path: "/saved", label: "Saved", icon: Heart },
   { path: "/history", label: "History", icon: History },
 ];
 
@@ -201,6 +204,17 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Main Content */}
       <main className="flex-1 md:ml-60 p-4 md:p-8 max-w-6xl mx-auto w-full pb-24 md:pb-8">
         {children}
+        <footer className="mt-16 pt-6 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-white/20 text-xs">
+            <Globe2 className="w-3.5 h-3.5 text-violet-500/50" />
+            <span>Built for creators worldwide</span>
+          </div>
+          <div className="flex items-center gap-4 text-[11px] text-white/15">
+            <span>Content Engine AI</span>
+            <span>·</span>
+            <span>Turn ideas into impact</span>
+          </div>
+        </footer>
       </main>
 
       {/* Mobile Bottom Nav */}

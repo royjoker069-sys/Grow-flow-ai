@@ -10,14 +10,31 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter,
-  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown
+  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown, Heart
 } from "lucide-react";
 import { SiInstagram, SiYoutube } from "react-icons/si";
 import { motion, AnimatePresence } from "framer-motion";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
+import { RatingModal, checkShouldShowRating, incrementGenCount } from "@/components/RatingModal";
 
 const NICHES = ["General", "Fitness", "Finance", "Tech", "Motivation", "Business", "Lifestyle"] as const;
+
+const TEMPLATES = [
+  { icon: "🔥", label: "Instagram Viral", idea: "5 psychological triggers that make people instantly share your content", contentType: "Viral" as const, tone: "Aggressive" as const, niche: "General" as const },
+  { icon: "💼", label: "Business Authority", idea: "The one mindset shift that took my business from struggling to thriving", contentType: "Educational" as const, tone: "Professional" as const, niche: "Business" as const },
+  { icon: "📖", label: "Personal Story", idea: "The biggest failure that changed everything I thought I knew", contentType: "Story" as const, tone: "Casual" as const, niche: "Motivation" as const },
+  { icon: "⚡", label: "Daily Motivation", idea: "3 brutal truths about success that nobody talks about", contentType: "Viral" as const, tone: "Aggressive" as const, niche: "Motivation" as const },
+] as const;
+
+const LOADING_MESSAGES = [
+  "Analyzing your idea...",
+  "Crafting platform-native hooks...",
+  "Generating high-converting content...",
+  "Optimizing for each platform...",
+  "Adding psychological triggers...",
+  "Almost there...",
+];
 
 const formSchema = z.object({
   idea: z.string().min(5, "Idea must be at least 5 characters"),
@@ -393,12 +410,23 @@ export default function Generate() {
   const [copiedAll, setCopiedAll] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<"limit" | "expired" | "blocked">("limit");
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const { toast } = useToast();
   const { data: sub } = useSubscriptionStatus();
 
   const generateMutation = useGenerateContent({
     mutation: {
-      onSuccess: (data) => setGeneratedContent(data),
+      onSuccess: (data) => {
+        setGeneratedContent(data);
+        setIsFavorited(false);
+        const count = incrementGenCount();
+        if (checkShouldShowRating(count)) {
+          setTimeout(() => setShowRatingModal(true), 1500);
+        }
+      },
       onError: (error: any) => {
         if (error?.status === 402 || error?.data?.error === "upgrade_required") {
           const plan = error?.data?.plan;
@@ -406,7 +434,17 @@ export default function Generate() {
           setShowUpgradeModal(true);
           return;
         }
-        toast({ variant: "destructive", title: "Generation failed", description: "Please try again." });
+        const isOffline = typeof window !== "undefined" && !window.navigator.onLine;
+        const is5xx = (error?.status ?? 0) >= 500;
+        toast({
+          variant: "destructive",
+          title: isOffline ? "No internet connection" : is5xx ? "AI temporarily unavailable" : "Generation failed",
+          description: isOffline
+            ? "Check your connection and try again."
+            : is5xx
+            ? "Our AI is temporarily overloaded. Please try again in a moment."
+            : "Something went wrong. Please try again.",
+        });
       }
     }
   });
@@ -423,6 +461,14 @@ export default function Generate() {
       }
     }
   });
+
+  useEffect(() => {
+    if (!generateMutation.isPending) { setLoadingMsgIdx(0); return; }
+    const interval = setInterval(() => {
+      setLoadingMsgIdx(i => (i + 1) % LOADING_MESSAGES.length);
+    }, 1600);
+    return () => clearInterval(interval);
+  }, [generateMutation.isPending]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -446,6 +492,28 @@ export default function Generate() {
       ? `[Niche: ${niche}] ${rest.idea}`
       : rest.idea;
     generateMutation.mutate({ data: { ...rest, idea: ideaWithNiche } } as any);
+  }
+
+  function handleTemplate(template: typeof TEMPLATES[number]) {
+    form.setValue("idea", template.idea);
+    form.setValue("contentType", template.contentType);
+    form.setValue("tone", template.tone);
+    form.setValue("niche", template.niche);
+  }
+
+  async function handleFavoriteToggle() {
+    if (!generatedContent?.id || favoriteLoading) return;
+    setFavoriteLoading(true);
+    try {
+      const method = isFavorited ? "DELETE" : "POST";
+      await fetch(`/api/favorites/${generatedContent.id}`, { method });
+      setIsFavorited(!isFavorited);
+      toast({ title: isFavorited ? "Removed from saved" : "Saved to favorites!" });
+    } catch {
+      toast({ variant: "destructive", title: "Failed to save" });
+    } finally {
+      setFavoriteLoading(false);
+    }
   }
 
   function handleRegenerate(platform: Platform) {
@@ -495,10 +563,28 @@ export default function Generate() {
         onClose={() => setShowUpgradeModal(false)}
         reason={upgradeReason}
       />
+      <RatingModal open={showRatingModal} onClose={() => setShowRatingModal(false)} />
 
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">Generate Content</h1>
         <p className="text-white/50 text-sm">One idea → four platforms, fully optimized.</p>
+      </div>
+
+      <div>
+        <p className="text-[10px] text-white/30 uppercase tracking-widest font-semibold mb-3">Quick Start Templates</p>
+        <div className="grid grid-cols-2 gap-2">
+          {TEMPLATES.map(t => (
+            <button
+              key={t.label}
+              onClick={() => handleTemplate(t)}
+              className="text-left px-3 py-2.5 rounded-xl border border-white/8 hover:border-violet-500/30 bg-white/[0.02] hover:bg-violet-500/8 transition-all duration-200 group"
+            >
+              <div className="text-base mb-0.5">{t.icon}</div>
+              <div className="text-xs font-semibold text-white/75 group-hover:text-white leading-tight">{t.label}</div>
+              <div className="text-[10px] text-white/30 mt-0.5">{t.contentType} · {t.tone}</div>
+            </button>
+          ))}
+        </div>
       </div>
 
       {isLimited && (
@@ -671,8 +757,23 @@ export default function Generate() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-5"
           >
+            <div className="flex items-center gap-2.5 mb-5">
+              <Loader2 className="w-3.5 h-3.5 text-violet-400 animate-spin shrink-0" />
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={loadingMsgIdx}
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="text-sm text-white/55 font-medium"
+                >
+                  {LOADING_MESSAGES[loadingMsgIdx]}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {platforms.map((p, i) => {
               const config = PLATFORM_CONFIG[p];
               return (
@@ -694,6 +795,7 @@ export default function Generate() {
                 </div>
               );
             })}
+            </div>
           </motion.div>
         )}
 
@@ -730,6 +832,21 @@ export default function Generate() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/10 hover:border-white/20 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all duration-200"
                 >
                   <Download className="w-3 h-3" /> Download .txt
+                </button>
+                <button
+                  onClick={handleFavoriteToggle}
+                  disabled={favoriteLoading}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-all duration-200 ${
+                    isFavorited
+                      ? "bg-pink-500/15 text-pink-400 border-pink-500/30"
+                      : "bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border-white/10 hover:border-white/20"
+                  }`}
+                >
+                  {favoriteLoading
+                    ? <Loader2 className="w-3 h-3 animate-spin" />
+                    : <Heart className={`w-3 h-3 transition-all ${isFavorited ? "fill-pink-400" : ""}`} />
+                  }
+                  {isFavorited ? "Saved" : "Save"}
                 </button>
               </div>
             </div>

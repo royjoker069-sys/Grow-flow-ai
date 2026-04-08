@@ -7,6 +7,7 @@ import ideasRouter from "./ideas";
 import strategyRouter from "./strategy";
 import supportRouter from "./support";
 import settingsRouter from "./settings";
+import favoritesRouter from "./favorites";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(ideasRouter);
 router.use(strategyRouter);
 router.use(supportRouter);
 router.use(settingsRouter);
+router.use(favoritesRouter);
 
 export default router;

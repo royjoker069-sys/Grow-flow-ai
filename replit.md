@@ -23,20 +23,26 @@ A premium, mobile-first AI-powered content generation SaaS app. Converts one ide
 
 ### Frontend (`artifacts/content-engine/`)
 - React + Vite, dark glassmorphism theme
-- Pages: Home (landing), Generate, History, Hooks Generator
+- Pages: Home (landing), Generate, History, Hooks Generator, Ideas, Strategy, Saved, Support, Settings
 - Auth: Clerk with custom sign-in/sign-up routes
 - API hooks via Orval-generated `@workspace/api-client-react`
 - Framer Motion animations throughout
+- Quick Start Templates on generate page (4 preset idea templates)
+- Cycling loading messages during generation ("Analyzing...", "Crafting hooks...", etc.)
+- Save/favorite button on generated content (heart icon), Saved page at `/saved`
+- Rating modal (localStorage-based, triggers after 3rd generation)
+- Trust footer: "Built for creators worldwide" in all authenticated pages
+- Smart error handling: offline detection, 5xx AI overload, 402 upgrade prompts
 
 ### Backend (`artifacts/api-server/`)
 - Express 5 + Clerk middleware
-- Routes: `/api/content/generate`, `/api/content/variations`, `/api/content/history`, `/api/hooks/generate`, `/api/content/stats`
+- Routes: `/api/content/generate`, `/api/content/variations`, `/api/content/history`, `/api/hooks/generate`, `/api/content/stats`, `/api/ideas/generate`, `/api/strategy/generate`, `/api/support`, `/api/settings/*`, `/api/favorites`, `/api/favorites/content`, `/api/favorites/:id`
 - OpenAI `gpt-5.2` for content generation
 - All routes require auth (`getAuth` from `@clerk/express`)
 
 ### Database (`lib/db/`)
 - PostgreSQL via Drizzle ORM
-- Tables: `content_generations` (userId, idea, contentType, tone, content JSON)
+- Tables: `content_generations`, `users` (notification prefs), `support_messages`, `favorites` (userId + generationId composite PK)
 
 ## Key Commands
 
