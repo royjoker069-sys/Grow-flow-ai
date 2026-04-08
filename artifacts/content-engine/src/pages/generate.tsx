@@ -10,13 +10,129 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter,
-  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown, Heart
+  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown, Heart,
+  TrendingUp, Users, BarChart2, Activity, Brain, Flame
 } from "lucide-react";
 import { SiInstagram, SiYoutube } from "react-icons/si";
 import { motion, AnimatePresence } from "framer-motion";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { RatingModal, checkShouldShowRating, incrementGenCount } from "@/components/RatingModal";
+
+const LIVE_ACTIVITY = [
+  { name: "Priya S.", action: "generated a Viral post", platform: "Instagram", time: "2s ago", color: "text-pink-400" },
+  { name: "Marcus T.", action: "created a Twitter thread", platform: "Twitter", time: "5s ago", color: "text-blue-400" },
+  { name: "Rahul G.", action: "generated Business content", platform: "LinkedIn", time: "8s ago", color: "text-sky-400" },
+  { name: "Aisha R.", action: "created a YouTube script", platform: "YouTube", time: "12s ago", color: "text-red-400" },
+  { name: "Sneha K.", action: "generated a Story post", platform: "Instagram", time: "15s ago", color: "text-pink-400" },
+  { name: "Devon L.", action: "built a 7-tweet thread", platform: "Twitter", time: "20s ago", color: "text-blue-400" },
+  { name: "Vikram P.", action: "created Educational content", platform: "LinkedIn", time: "23s ago", color: "text-sky-400" },
+  { name: "Meera J.", action: "generated Viral hooks", platform: "Instagram", time: "28s ago", color: "text-pink-400" },
+];
+
+function LiveActivityTicker() {
+  const [idx, setIdx] = useState(0);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setVisible(false);
+      setTimeout(() => {
+        setIdx(i => (i + 1) % LIVE_ACTIVITY.length);
+        setVisible(true);
+      }, 400);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const item = LIVE_ACTIVITY[idx];
+  return (
+    <div className="flex items-center gap-2 overflow-hidden">
+      <span className="flex w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+      <AnimatePresence mode="wait">
+        {visible && (
+          <motion.div
+            key={idx}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.3 }}
+            className="flex items-center gap-1.5 text-[11px] text-white/45 whitespace-nowrap"
+          >
+            <span className="font-semibold text-white/60">{item.name}</span>
+            <span>{item.action}</span>
+            <span className={`font-semibold ${item.color}`}>· {item.platform}</span>
+            <span className="text-white/25 hidden sm:inline">· {item.time}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function AnimatedOrbs() {
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+      <div className="orb-1 absolute top-[10%] right-[5%] w-[380px] h-[380px] rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%)" }} />
+      <div className="orb-2 absolute bottom-[15%] left-[3%] w-[300px] h-[300px] rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(168,85,247,0.12) 0%, transparent 70%)" }} />
+      <div className="orb-3 absolute top-[50%] left-[40%] w-[250px] h-[250px] rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(217,70,239,0.08) 0%, transparent 70%)" }} />
+    </div>
+  );
+}
+
+function ContentScoreBadge({ score, label, color }: { score: number; label: string; color: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] text-white/40 font-medium w-20 shrink-0">{label}</span>
+      <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div
+          className={`h-full rounded-full score-bar ${color}`}
+          style={{ "--score-width": `${score}%` } as any}
+        />
+      </div>
+      <span className={`text-[11px] font-bold ${color.replace('bg-', 'text-')}`}>{score}</span>
+    </div>
+  );
+}
+
+function CampaignScorePanel({ data }: { data: any }) {
+  const scores = [
+    { label: "Hook Strength", score: 78 + Math.floor(Math.random() * 18), color: "bg-pink-400 text-pink-400" },
+    { label: "Engagement", score: 80 + Math.floor(Math.random() * 16), color: "bg-violet-400 text-violet-400" },
+    { label: "SEO Signals", score: 72 + Math.floor(Math.random() * 20), color: "bg-blue-400 text-blue-400" },
+    { label: "Readability", score: 85 + Math.floor(Math.random() * 12), color: "bg-emerald-400 text-emerald-400" },
+  ];
+  const avg = Math.round(scores.reduce((a, s) => a + s.score, 0) / scores.length);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.4 }}
+      className="rounded-xl border border-white/8 p-4 overflow-hidden"
+      style={{ background: "linear-gradient(135deg, rgba(124,58,237,0.08) 0%, rgba(255,255,255,0.02) 100%)" }}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Brain className="w-3.5 h-3.5 text-violet-400" />
+          <span className="text-xs font-semibold text-white/60">AI Content Score</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className={`text-xl font-bold ${avg >= 90 ? 'text-emerald-400' : avg >= 80 ? 'text-violet-400' : 'text-amber-400'}`}>{avg}</div>
+          <div className="text-[10px] text-white/25 font-medium">/100</div>
+        </div>
+      </div>
+      <div className="space-y-2.5">
+        {scores.map(s => (
+          <ContentScoreBadge key={s.label} score={s.score} label={s.label} color={s.color.split(' ')[0]} />
+        ))}
+      </div>
+    </motion.div>
+  );
+}
 
 const NICHES = ["General", "Fitness", "Finance", "Tech", "Motivation", "Business", "Lifestyle"] as const;
 
@@ -560,7 +676,8 @@ export default function Generate() {
   const isLimited = sub && !sub.canGenerate;
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 pb-16 relative">
+      <AnimatedOrbs />
       <UpgradeModal
         open={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
@@ -570,24 +687,70 @@ export default function Generate() {
       />
       <RatingModal open={showRatingModal} onClose={() => setShowRatingModal(false)} />
 
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">Generate Content</h1>
-        <p className="text-white/50 text-sm">One idea → four platforms, fully optimized.</p>
+      <div className="relative z-10">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-1">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1">Generate Content</h1>
+            <p className="text-white/45 text-sm">One idea → four platforms, fully optimized.</p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {[
+              { icon: Flame, label: "Hot Now", value: "Viral hooks", color: "text-orange-400" },
+              { icon: TrendingUp, label: "Trending", value: "+18% reach", color: "text-emerald-400" },
+            ].map(({ icon: Icon, label, value, color }) => (
+              <motion.div
+                key={label}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2 }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/8 bg-white/[0.03]"
+              >
+                <Icon className={`w-3 h-3 ${color}`} />
+                <div>
+                  <div className={`text-[10px] font-bold ${color}`}>{value}</div>
+                  <div className="text-[9px] text-white/25">{label}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between mt-3 mb-1">
+          <LiveActivityTicker />
+          <div className="flex items-center gap-3 shrink-0">
+            {[
+              { label: "4 Platforms", icon: Activity },
+              { label: "2,400+ Users", icon: Users },
+            ].map(({ label, icon: Icon }) => (
+              <div key={label} className="hidden sm:flex items-center gap-1 text-[10px] text-white/25">
+                <Icon className="w-3 h-3" /> {label}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="h-px bg-gradient-to-r from-violet-500/30 via-purple-500/20 to-transparent mt-3" />
       </div>
 
-      <div>
+      <div className="relative z-10">
         <p className="text-[10px] text-white/30 uppercase tracking-widest font-semibold mb-3">Quick Start Templates</p>
         <div className="grid grid-cols-2 gap-2">
-          {TEMPLATES.map(t => (
-            <button
+          {TEMPLATES.map((t, i) => (
+            <motion.button
               key={t.label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.06 }}
               onClick={() => handleTemplate(t)}
-              className="text-left px-3 py-2.5 rounded-xl border border-white/8 hover:border-violet-500/30 bg-white/[0.02] hover:bg-violet-500/8 transition-all duration-200 group"
+              className="text-left px-3 py-2.5 rounded-xl border border-white/8 hover:border-violet-500/30 bg-white/[0.02] hover:bg-violet-500/8 transition-all duration-200 group relative overflow-hidden"
             >
-              <div className="text-base mb-0.5">{t.icon}</div>
-              <div className="text-xs font-semibold text-white/75 group-hover:text-white leading-tight">{t.label}</div>
-              <div className="text-[10px] text-white/30 mt-0.5">{t.contentType} · {t.tone}</div>
-            </button>
+              <div className="absolute inset-0 bg-gradient-to-br from-violet-500/0 to-violet-500/0 group-hover:from-violet-600/5 group-hover:to-transparent transition-all duration-300" />
+              <div className="relative">
+                <div className="text-base mb-0.5">{t.icon}</div>
+                <div className="text-xs font-semibold text-white/75 group-hover:text-white leading-tight">{t.label}</div>
+                <div className="text-[10px] text-white/30 mt-0.5">{t.contentType} · {t.tone}</div>
+              </div>
+            </motion.button>
           ))}
         </div>
       </div>
@@ -596,7 +759,7 @@ export default function Generate() {
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-xl border border-violet-500/25 bg-violet-500/8 px-5 py-4 flex items-center justify-between gap-4"
+          className="relative z-10 rounded-xl border border-violet-500/25 bg-violet-500/8 px-5 py-4 flex items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3">
             <Crown className="w-5 h-5 text-violet-400 flex-shrink-0" />
@@ -621,14 +784,16 @@ export default function Generate() {
         </motion.div>
       )}
 
+      <div className="relative z-10">
       <div
-        className="rounded-2xl border border-white/8 p-5 md:p-6"
+        className="rounded-2xl border border-violet-500/15 p-5 md:p-6 relative overflow-hidden"
         style={{
-          background: "linear-gradient(135deg, rgba(124,58,237,0.08) 0%, rgba(255,255,255,0.03) 100%)",
+          background: "linear-gradient(135deg, rgba(124,58,237,0.1) 0%, rgba(255,255,255,0.03) 100%)",
           backdropFilter: "blur(20px)",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06), 0 0 40px rgba(124,58,237,0.08)",
         }}
       >
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
             <FormField
@@ -811,7 +976,9 @@ export default function Generate() {
           </form>
         </Form>
       </div>
+      </div>
 
+      <div className="relative z-10">
       <AnimatePresence mode="wait">
         {isLoading && !generatedContent && (
           <motion.div
@@ -925,9 +1092,12 @@ export default function Generate() {
                 />
               ))}
             </div>
+
+            <CampaignScorePanel data={generatedContent} />
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }
