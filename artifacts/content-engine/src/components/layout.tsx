@@ -1,6 +1,7 @@
 import { ReactNode, useEffect } from "react";
 import { NotificationBanner } from "./NotificationBanner";
 import { NotificationPermissionModal } from "./NotificationPermissionModal";
+import { ReferralPopup } from "./ReferralPopup";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import {
@@ -112,8 +113,8 @@ function ReferralRewardNotifier() {
   useEffect(() => {
     if (referral?.hasNewReward) {
       toast({
-        title: "Congratulations!",
-        description: "You've earned 15 extra free days from your referral.",
+        title: "🎁 Referral Reward!",
+        description: "You've earned 7 extra free days. Keep sharing!",
       });
     }
   }, [referral?.hasNewReward]);
@@ -431,6 +432,7 @@ export function Layout({ children }: { children: ReactNode }) {
         })}
       </nav>
       <NotificationPermissionModal />
+      <ReferralPopup />
     </div>
   );
 }

@@ -411,16 +411,16 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* Referral Program */}
+      {/* Your Rewards / Referral Program */}
       <section className="rounded-2xl border border-violet-500/15 overflow-hidden" style={{ background: "rgba(139,92,246,0.03)" }}>
         <div className="px-5 py-4 border-b border-violet-500/10 flex items-center gap-2">
           <Gift className="w-4 h-4 text-violet-400/70" />
-          <h2 className="text-white/80 font-semibold text-sm">Referral Program</h2>
-          <span className="ml-auto text-[10px] font-semibold text-violet-300 bg-violet-500/15 border border-violet-500/20 rounded-full px-2 py-0.5">+15 days per referral</span>
+          <h2 className="text-white/80 font-semibold text-sm">Your Rewards</h2>
+          <span className="ml-auto text-[10px] font-semibold text-violet-300 bg-violet-500/15 border border-violet-500/20 rounded-full px-2 py-0.5">+7 days per referral</span>
         </div>
         <div className="p-5 space-y-4">
           <p className="text-white/40 text-xs leading-relaxed">
-            Invite friends to GrowFlow AI. When they subscribe, both of you get 15 extra free days added to your trial.
+            Invite friends to GrowFlow AI. When they join, both of you get <span className="text-white/60">7 extra free days</span> added to your account.
           </p>
 
           {referral ? (
@@ -434,13 +434,30 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="rounded-xl bg-black/20 border border-white/5 px-4 py-3 text-center">
-                  <p className="text-white/35 text-[10px] font-medium uppercase tracking-wider mb-1">Bonus Days Earned</p>
+                  <p className="text-white/35 text-[10px] font-medium uppercase tracking-wider mb-1">Free Days Earned</p>
                   <div className="flex items-center justify-center gap-1.5">
                     <Gift className="w-3.5 h-3.5 text-violet-400" />
                     <p className="text-white font-bold text-lg">{referral.totalBonusDays}</p>
                   </div>
                 </div>
               </div>
+
+              <button
+                onClick={() => {
+                  const message = encodeURIComponent(
+                    `Hey, I found this tool GrowFlow AI that turns 1 idea into multiple content posts instantly.\n\nTry it here: ${referral.shareableLink}\n\nYou also get bonus access if you join.`
+                  );
+                  window.open(`https://wa.me/?text=${message}`, "_blank");
+                }}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90"
+                style={{
+                  background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)",
+                  boxShadow: "0 4px 20px rgba(37,211,102,0.18)",
+                }}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.117 1.528 5.845L0 24l6.336-1.508A11.956 11.956 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.65-.488-5.19-1.345l-.37-.22-3.803.906.92-3.717-.241-.382A9.955 9.955 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+                Invite on WhatsApp
+              </button>
 
               <div className="space-y-2">
                 <p className="text-white/40 text-[10px] font-medium uppercase tracking-wider">Your Referral Code</p>

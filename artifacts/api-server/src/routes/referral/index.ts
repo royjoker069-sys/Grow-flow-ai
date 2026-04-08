@@ -56,7 +56,7 @@ export async function grantReferralReward(referredUserId: string): Promise<void>
   if (referrerUser.id === referredUserId) return;
 
   const referralId = crypto.randomUUID();
-  const fifteenDays = 15 * 24 * 60 * 60 * 1000;
+  const fifteenDays = 7 * 24 * 60 * 60 * 1000;
   const now = new Date();
 
   try {
@@ -97,9 +97,25 @@ export async function grantReferralReward(referredUserId: string): Promise<void>
     .where(eq(usersTable.id, referrerUser.id));
 }
 
+router.post("/referral/popup-seen", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    await db.update(usersTable)
+      .set({ hasSeenReferralPopup: true })
+      .where(eq(usersTable.id, req.userId));
+    res.json({ success: true });
+  } catch (err) {
+    console.error("popup-seen error:", err);
+    res.status(500).json({ error: "Failed to update popup status" });
+  }
+});
+
 router.get("/referral/info", requireAuth, async (req: any, res): Promise<void> => {
   try {
     const code = await ensureReferralCode(req.userId);
+
+    const [userRow] = await db.select({ hasSeenReferralPopup: usersTable.hasSeenReferralPopup })
+      .from(usersTable)
+      .where(eq(usersTable.id, req.userId));
 
     const shareableLink = `?ref=${code}`;
 
@@ -138,6 +154,7 @@ router.get("/referral/info", requireAuth, async (req: any, res): Promise<void> =
       successfulReferrals,
       totalBonusDays,
       hasNewReward,
+      hasSeenReferralPopup: userRow?.hasSeenReferralPopup ?? false,
     });
   } catch (err) {
     console.error("Referral info error:", err);

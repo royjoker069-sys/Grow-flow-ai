@@ -18,6 +18,7 @@ export const usersTable = pgTable("users", {
   marketingEmails: boolean("marketing_emails").notNull().default(false),
   referralCode: text("referral_code").unique(),
   referralUsedCode: text("referral_used_code"),
+  hasSeenReferralPopup: boolean("has_seen_referral_popup").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

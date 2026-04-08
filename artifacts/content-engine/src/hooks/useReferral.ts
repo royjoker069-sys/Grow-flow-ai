@@ -6,6 +6,7 @@ export interface ReferralInfo {
   successfulReferrals: number;
   totalBonusDays: number;
   hasNewReward: boolean;
+  hasSeenReferralPopup: boolean;
 }
 
 export function useReferralInfo() {
@@ -21,6 +22,25 @@ export function useReferralInfo() {
       return data;
     },
     staleTime: 30_000,
+  });
+}
+
+export function useMarkReferralPopupSeen() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/referral/popup-seen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!res.ok) throw new Error("Failed to mark popup as seen");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<ReferralInfo>(["referral-info"], (old) =>
+        old ? { ...old, hasSeenReferralPopup: true } : old
+      );
+    },
   });
 }
 
