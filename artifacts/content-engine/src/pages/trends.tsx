@@ -174,6 +174,15 @@ export default function TrendEngine() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ niche }),
       });
+      if (res.status === 402) {
+        toast({
+          title: "Upgrade Required",
+          description: "You've used your free trend engine tries. Upgrade to continue.",
+          variant: "destructive",
+        });
+        navigate("/pricing");
+        return;
+      }
       if (!res.ok) throw new Error("Failed to fetch trends");
       const data = await res.json();
       setTrends(data.trends ?? []);

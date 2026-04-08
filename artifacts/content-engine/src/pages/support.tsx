@@ -19,7 +19,7 @@ const formSchema = z.object({
 const FAQ_ITEMS = [
   {
     q: "How many generations do I get on the free plan?",
-    a: "The free plan includes 1 generation to try GrowFlow AI. Upgrade to Trial (7 days free) or Pro for unlimited access.",
+    a: "The free Explorer plan gives you 3 free tries for every tool — content generation, hooks, strategy, and more. Upgrade to Creator (₹249/mo) for 50 generations or Infinity (₹399/mo) for unlimited access.",
   },
   {
     q: "How do I cancel my subscription?",

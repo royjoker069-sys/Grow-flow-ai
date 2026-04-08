@@ -83,7 +83,7 @@ export default function ContentCalendar() {
   });
 
   return (
-    <PlanGate requiredPlan="pro" featureName="Content Calendar" description="Plan and visualize your entire week of content across every platform — available on the Pro plan (₹499/month).">
+    <PlanGate requiredPlan="pro" featureName="Content Calendar" description="Plan and visualize your entire week of content across every platform — available on the Infinity plan (₹399/month).">
       <div className="space-y-8 pb-16">
         <div className="flex items-start justify-between gap-4">
           <div>

@@ -57,6 +57,7 @@ const FEATURES: Feature[] = [
   { key: "viralhooks", label: "Viral Hooks Generator", free: true, creator: true, infinity: true, section: "tools" },
   { key: "saved", label: "Saved Favorites & History", free: true, creator: true, infinity: true, section: "tools" },
   { key: "download", label: "Download as .txt", free: true, creator: true, infinity: true, section: "tools" },
+  { key: "improve", label: "Improve Competitor Content", free: false, creator: true, infinity: true, section: "tools" },
   { key: "styles", label: "AI Writing Styles", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "Bold · Viral · Story · Pro" },
   { key: "viralscore", label: "Viral Score™", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "AI rates 0–100" },
   { key: "trending", label: "Trending Topics Feed", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "Fresh daily ideas" },
@@ -271,6 +272,7 @@ export default function PricingPage() {
                 "Hooks, CTAs & hashtags",
                 "Idea Generator + 7-Day Strategy",
                 "Viral Hooks Generator",
+                "Improve Competitor Content",
                 "Saved Favorites & History",
                 "Download as .txt",
               ].map((f) => (

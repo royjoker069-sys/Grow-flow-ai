@@ -66,7 +66,7 @@ export default function Insights() {
   const streak = Math.min(7, Math.max(1, Math.floor(totalGenerations / 3)));
 
   return (
-    <PlanGate requiredPlan="pro" featureName="Performance Insights" description="Track your content output, consistency streaks, and style breakdown — available on the Pro plan (₹499/month).">
+    <PlanGate requiredPlan="pro" featureName="Performance Insights" description="Track your content output, consistency streaks, and style breakdown — available on the Infinity plan (₹399/month).">
       <div className="space-y-8 pb-16">
         <div>
           <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight mb-1.5 flex items-center gap-3">

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
-import { requireAuth } from "../../middlewares/planMiddleware";
+import { requireAuth, requirePlanOrTrial, consumeToolTrial } from "../../middlewares/planMiddleware";
 
 const router: IRouter = Router();
 
@@ -18,7 +18,7 @@ const nicheContextMap: Record<string, string> = {
   General: "content creation, personal brand, social media growth, creator economy",
 };
 
-router.post("/trends/generate", requireAuth, async (req: any, res): Promise<void> => {
+router.post("/trends/generate", requireAuth, requirePlanOrTrial("trends"), async (req: any, res): Promise<void> => {
   const { niche = "General" } = req.body as { niche?: string };
 
   const nicheContext = nicheContextMap[niche] || nicheContextMap["General"];
@@ -81,6 +81,7 @@ Return ONLY a valid JSON array of 8 objects. No markdown, no explanation, just t
       return;
     }
 
+    if (req.trialMode) await consumeToolTrial(req.userId, "trends");
     res.json({ trends, niche });
   } catch (err) {
     console.error("Trends generate error:", err);
@@ -88,7 +89,7 @@ Return ONLY a valid JSON array of 8 objects. No markdown, no explanation, just t
   }
 });
 
-router.post("/content/analyze", requireAuth, async (req: any, res): Promise<void> => {
+router.post("/content/analyze", requireAuth, requirePlanOrTrial("content_analyze"), async (req: any, res): Promise<void> => {
   const { idea, contentType = "Educational", niche = "General", platforms } = req.body as {
     idea: string;
     contentType?: string;
@@ -154,6 +155,7 @@ Return ONLY valid JSON. No markdown, no explanation.`;
       return;
     }
 
+    if (req.trialMode) await consumeToolTrial(req.userId, "content_analyze");
     res.json(analysis);
   } catch (err) {
     console.error("Content analyze error:", err);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { PlanGate, useTrialAction } from "@/components/PlanGate";
 import { useImproveCompetitorContent } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,7 @@ function ImproveCompetitorInner() {
   const [result, setResult] = useState<ImproveCompetitorContentResult | null>(null);
   const { toast } = useToast();
   const { useOneTrial } = useTrialAction();
+  const [, navigate] = useLocation();
 
   const improveMutation = useImproveCompetitorContent({
     mutation: {
@@ -114,7 +116,14 @@ function ImproveCompetitorInner() {
         setResult(data);
         useOneTrial();
       },
-      onError: () => toast({ variant: "destructive", title: "Failed to improve content. Please try again." }),
+      onError: (err: any) => {
+        if (err?.status === 402) {
+          toast({ variant: "destructive", title: "Upgrade Required", description: "You've used your free tries. Upgrade to continue." });
+          navigate("/pricing");
+        } else {
+          toast({ variant: "destructive", title: "Failed to improve content. Please try again." });
+        }
+      },
     },
   });
 

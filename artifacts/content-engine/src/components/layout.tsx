@@ -16,6 +16,7 @@ import {
   CreditCard,
   Lightbulb,
   CalendarDays,
+  Calendar,
   HelpCircle,
   Settings,
   Heart,
@@ -48,7 +49,7 @@ const NAV_GROUPS = [
     label: "Plan",
     items: [
       { path: "/strategy", label: "7-Day Strategy", icon: CalendarDays },
-      { path: "/calendar", label: "Content Calendar", icon: CalendarDays, pro: true },
+      { path: "/calendar", label: "Content Calendar", icon: Calendar, pro: true },
       { path: "/insights", label: "Analytics", icon: BarChart3, pro: true },
     ],
   },
