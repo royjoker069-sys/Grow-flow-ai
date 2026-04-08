@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Rocket } from "lucide-react";
+import { useLocation } from "wouter";
 
 const STORAGE_KEY = "founders_banner_dismissed";
 
 export function FoundersBanner() {
   const [visible, setVisible] = useState(false);
+  const [, navigate] = useLocation();
 
   useEffect(() => {
     const dismissed = localStorage.getItem(STORAGE_KEY);
@@ -14,7 +16,8 @@ export function FoundersBanner() {
     }
   }, []);
 
-  const dismiss = () => {
+  const dismiss = (e: React.MouseEvent) => {
+    e.stopPropagation();
     localStorage.setItem(STORAGE_KEY, "1");
     setVisible(false);
   };
@@ -27,11 +30,12 @@ export function FoundersBanner() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="relative rounded-xl overflow-hidden mb-5"
+          className="relative rounded-xl overflow-hidden mb-5 cursor-pointer"
           style={{
             background: "linear-gradient(135deg, rgba(124,58,237,0.18) 0%, rgba(168,85,247,0.12) 50%, rgba(217,70,239,0.1) 100%)",
             border: "1px solid rgba(124,58,237,0.28)",
           }}
+          onClick={() => navigate("/pricing")}
         >
           <div className="absolute inset-0 pointer-events-none" style={{
             background: "linear-gradient(90deg, rgba(124,58,237,0.08) 0%, transparent 60%)",
