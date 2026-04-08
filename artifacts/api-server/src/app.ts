@@ -72,6 +72,8 @@ app.use("/api/content/variations", aiGenerationLimiter);
 app.use("/api/ideas/generate", aiGenerationLimiter);
 app.use("/api/strategy/generate", aiGenerationLimiter);
 app.use("/api/hooks/generate", aiGenerationLimiter);
+app.use("/api/trends/generate", aiGenerationLimiter);
+app.use("/api/content/analyze", aiGenerationLimiter);
 
 app.use("/api", router);
 

@@ -23,6 +23,7 @@ import {
   Lock,
   ChevronRight,
   Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -37,6 +38,7 @@ const NAV_GROUPS = [
     items: [
       { path: "/generate", label: "Generate", icon: Wand2 },
       { path: "/ideas", label: "Idea Generator", icon: Lightbulb },
+      { path: "/trends", label: "Trend Engine", icon: TrendingUp },
       { path: "/hooks", label: "Viral Hooks", icon: MessageSquareQuote },
     ],
   },

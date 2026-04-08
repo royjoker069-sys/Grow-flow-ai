@@ -19,6 +19,7 @@ import SettingsPage from "./pages/settings";
 import Saved from "./pages/saved";
 import ContentCalendar from "./pages/calendar";
 import Insights from "./pages/insights";
+import TrendEngine from "./pages/trends";
 import Privacy from "./pages/privacy";
 import Terms from "./pages/terms";
 import NotFound from "./pages/not-found";
@@ -236,6 +237,7 @@ function ClerkProviderWithRoutes() {
           
           <Route path="/generate"><ProtectedRoute component={Generate} /></Route>
           <Route path="/ideas"><ProtectedRoute component={IdeasGenerator} /></Route>
+          <Route path="/trends"><ProtectedRoute component={TrendEngine} /></Route>
           <Route path="/strategy"><ProtectedRoute component={StrategyPlanner} /></Route>
           <Route path="/history"><ProtectedRoute component={History} /></Route>
           <Route path="/hooks"><ProtectedRoute component={HooksGenerator} /></Route>

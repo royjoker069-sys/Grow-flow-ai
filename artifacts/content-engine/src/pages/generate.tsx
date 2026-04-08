@@ -99,38 +99,121 @@ function ContentScoreBadge({ score, label, color }: { score: number; label: stri
   );
 }
 
-function CampaignScorePanel({ data }: { data: any }) {
-  const scores = [
-    { label: "Hook Strength", score: 78 + Math.floor(Math.random() * 18), color: "bg-pink-400 text-pink-400" },
-    { label: "Engagement", score: 80 + Math.floor(Math.random() * 16), color: "bg-violet-400 text-violet-400" },
-    { label: "SEO Signals", score: 72 + Math.floor(Math.random() * 20), color: "bg-blue-400 text-blue-400" },
-    { label: "Readability", score: 85 + Math.floor(Math.random() * 12), color: "bg-emerald-400 text-emerald-400" },
-  ];
-  const avg = Math.round(scores.reduce((a, s) => a + s.score, 0) / scores.length);
+interface ContentAnalysis {
+  viralityScore: number;
+  hookStrength: number;
+  engagementPotential: number;
+  shareability: number;
+  emotionalTrigger: string;
+  curiosityGap: string;
+  targetAudienceReaction: string;
+  improvementTip: string;
+}
+
+function CampaignScorePanel({ data, analysis, analysisLoading }: { data: any; analysis?: ContentAnalysis | null; analysisLoading?: boolean }) {
+  const [showWhy, setShowWhy] = useState(false);
+
+  const scores = analysis
+    ? [
+        { label: "Virality", score: analysis.viralityScore, color: "bg-red-400" },
+        { label: "Hook Strength", score: analysis.hookStrength, color: "bg-pink-400" },
+        { label: "Engagement", score: analysis.engagementPotential, color: "bg-violet-400" },
+        { label: "Shareability", score: analysis.shareability, color: "bg-emerald-400" },
+      ]
+    : [
+        { label: "Virality", score: 78 + Math.floor(Math.random() * 18), color: "bg-red-400" },
+        { label: "Hook Strength", score: 80 + Math.floor(Math.random() * 16), color: "bg-pink-400" },
+        { label: "Engagement", score: 75 + Math.floor(Math.random() * 20), color: "bg-violet-400" },
+        { label: "Shareability", score: 72 + Math.floor(Math.random() * 18), color: "bg-emerald-400" },
+      ];
+
+  const avg = analysis?.viralityScore ?? Math.round(scores.reduce((a, s) => a + s.score, 0) / scores.length);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4 }}
-      className="rounded-xl border border-white/8 p-4 overflow-hidden"
+      className="rounded-xl border border-white/8 overflow-hidden"
       style={{ background: "linear-gradient(135deg, rgba(124,58,237,0.08) 0%, rgba(255,255,255,0.02) 100%)" }}
     >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <Brain className="w-3.5 h-3.5 text-violet-400" />
-          <span className="text-xs font-semibold text-white/60">AI Content Score</span>
+      <div className="p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Brain className="w-3.5 h-3.5 text-violet-400" />
+            <span className="text-xs font-semibold text-white/60">
+              {analysisLoading ? "Analyzing content..." : "AI Content Score"}
+            </span>
+            {analysisLoading && (
+              <div className="w-3 h-3 border border-violet-400/40 border-t-violet-400 rounded-full animate-spin" />
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className={`text-xl font-bold ${avg >= 85 ? 'text-emerald-400' : avg >= 75 ? 'text-violet-400' : 'text-amber-400'}`}>{avg}</div>
+            <div className="text-[10px] text-white/25 font-medium">/100</div>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className={`text-xl font-bold ${avg >= 90 ? 'text-emerald-400' : avg >= 80 ? 'text-violet-400' : 'text-amber-400'}`}>{avg}</div>
-          <div className="text-[10px] text-white/25 font-medium">/100</div>
+        <div className="space-y-2.5">
+          {scores.map(s => (
+            <ContentScoreBadge key={s.label} score={s.score} label={s.label} color={s.color} />
+          ))}
         </div>
       </div>
-      <div className="space-y-2.5">
-        {scores.map(s => (
-          <ContentScoreBadge key={s.label} score={s.score} label={s.label} color={s.color.split(' ')[0]} />
-        ))}
-      </div>
+
+      {analysis && (
+        <div className="border-t border-white/6">
+          <button
+            onClick={() => setShowWhy(!showWhy)}
+            className="w-full flex items-center justify-between px-4 py-3 text-xs text-white/40 hover:text-white/70 transition-colors group"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400/70 group-hover:text-amber-400 transition-colors" />
+              <span className="font-semibold">Why this works</span>
+            </div>
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showWhy ? "rotate-180" : ""}`} />
+          </button>
+
+          <AnimatePresence>
+            {showWhy && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22 }}
+                className="overflow-hidden"
+              >
+                <div className="px-4 pb-4 space-y-3 border-t border-white/5 pt-3">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest flex items-center gap-1.5">
+                      <span className="text-red-400">❤️</span> Emotional Trigger
+                    </p>
+                    <p className="text-xs text-white/65 leading-relaxed">{analysis.emotionalTrigger}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest flex items-center gap-1.5">
+                      <span className="text-amber-400">🧠</span> Curiosity Gap
+                    </p>
+                    <p className="text-xs text-white/65 leading-relaxed">{analysis.curiosityGap}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest flex items-center gap-1.5">
+                      <span className="text-violet-400">👥</span> Audience Reaction
+                    </p>
+                    <p className="text-xs text-white/65 leading-relaxed">{analysis.targetAudienceReaction}</p>
+                  </div>
+                  {analysis.improvementTip && (
+                    <div className="rounded-lg px-3 py-2.5 mt-1"
+                      style={{ background: "rgba(124,58,237,0.1)", border: "1px solid rgba(124,58,237,0.18)" }}>
+                      <p className="text-[10px] font-bold text-violet-300/70 uppercase tracking-widest mb-1">💡 Pro Tip</p>
+                      <p className="text-xs text-white/60 leading-relaxed">{analysis.improvementTip}</p>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -523,6 +606,8 @@ export default function Generate() {
   const autoGenerate = searchParams.get("auto") === "1";
 
   const [generatedContent, setGeneratedContent] = useState<any>(null);
+  const [contentAnalysis, setContentAnalysis] = useState<ContentAnalysis | null>(null);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
   const [regeneratingPlatform, setRegeneratingPlatform] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -589,6 +674,27 @@ export default function Generate() {
     }, 1600);
     return () => clearInterval(interval);
   }, [generateMutation.isPending]);
+
+  useEffect(() => {
+    if (!generatedContent) return;
+    setContentAnalysis(null);
+    setAnalysisLoading(true);
+    const { idea, niche, contentType } = generatedContent;
+    const platforms = generatedContent.content ?? {};
+    fetch("/api/content/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idea, niche, contentType, platforms }),
+    })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data && typeof data.viralityScore === "number") {
+          setContentAnalysis(data);
+        }
+      })
+      .catch(() => null)
+      .finally(() => setAnalysisLoading(false));
+  }, [generatedContent?.id]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -1103,7 +1209,7 @@ export default function Generate() {
               ))}
             </div>
 
-            <CampaignScorePanel data={generatedContent} />
+            <CampaignScorePanel data={generatedContent} analysis={contentAnalysis} analysisLoading={analysisLoading} />
           </motion.div>
         )}
       </AnimatePresence>

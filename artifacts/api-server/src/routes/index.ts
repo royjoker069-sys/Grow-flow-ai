@@ -10,6 +10,7 @@ import supportRouter from "./support";
 import settingsRouter from "./settings";
 import favoritesRouter from "./favorites";
 import referralRouter from "./referral";
+import trendsRouter from "./trends";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(supportRouter);
 router.use(settingsRouter);
 router.use(favoritesRouter);
 router.use(referralRouter);
+router.use(trendsRouter);
 
 export default router;
