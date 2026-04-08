@@ -41,12 +41,36 @@ if (!clerkPubKey) {
 function AuthBackground({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
-      style={{ background: 'radial-gradient(ellipse 80% 80% at 50% -20%, rgba(124,58,237,0.35) 0%, rgba(10,5,30,1) 60%, #050010 100%)' }}>
+      style={{ background: 'radial-gradient(ellipse 90% 80% at 50% -10%, rgba(124,58,237,0.5) 0%, rgba(15,5,40,1) 55%, #080015 100%)' }}>
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-700/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-violet-600/15 rounded-full blur-3xl" />
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-700/30 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-violet-600/25 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-violet-900/20 rounded-full blur-[120px]" />
       </div>
-      <div className="relative z-10">{children}</div>
+      <div className="relative z-10 w-full max-w-md">{children}</div>
+    </div>
+  );
+}
+
+function PasswordRequirements() {
+  return (
+    <div className="mt-3 rounded-xl border border-violet-500/20 bg-violet-950/60 backdrop-blur-sm px-4 py-3">
+      <p className="text-xs font-semibold text-violet-300 mb-2">Password must include:</p>
+      <ul className="space-y-1">
+        {[
+          "At least 8 characters",
+          "One uppercase letter (A–Z)",
+          "One lowercase letter (a–z)",
+          "One number (0–9)",
+          "One special character (e.g. @, #, $, !)",
+        ].map((rule) => (
+          <li key={rule} className="flex items-center gap-2 text-[11px] text-white/60">
+            <span className="w-1 h-1 rounded-full bg-violet-400 shrink-0" />
+            {rule}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[10px] text-white/35 mt-2">Example: <span className="text-violet-300 font-mono">MyPass@2025</span></p>
     </div>
   );
 }
@@ -63,6 +87,7 @@ function SignUpPage() {
   return (
     <AuthBackground>
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+      <PasswordRequirements />
     </AuthBackground>
   );
 }
@@ -171,29 +196,32 @@ function ClerkProviderWithRoutes() {
         },
         variables: {
           colorPrimary: '#8b5cf6',
-          colorBackground: 'rgba(15, 8, 35, 0.6)',
-          colorInputBackground: 'rgba(255, 255, 255, 0.06)',
+          colorBackground: 'rgba(18, 8, 45, 0.97)',
+          colorInputBackground: 'rgba(255, 255, 255, 0.1)',
           colorInputText: '#ffffff',
           colorText: '#ffffff',
-          colorTextSecondary: '#c4b5fd',
+          colorTextSecondary: '#e9d5ff',
           colorTextOnPrimaryBackground: '#ffffff',
+          colorNeutral: '#ffffff',
           borderRadius: '12px',
         },
         elements: {
-          card: 'backdrop-blur-xl border border-white/10 shadow-2xl shadow-purple-900/30',
-          headerTitle: 'text-white font-bold',
-          headerSubtitle: 'text-purple-200',
-          formButtonPrimary: 'bg-violet-600 hover:bg-violet-500 text-white font-semibold shadow-lg shadow-violet-900/40',
-          formFieldInput: 'bg-white/5 border border-white/15 text-white placeholder-white/30 focus:border-violet-500 focus:ring-violet-500/30 rounded-xl',
-          formFieldLabel: 'text-purple-200 font-medium',
-          dividerLine: 'bg-white/10',
-          dividerText: 'text-white/40',
-          socialButtonsBlockButton: 'bg-white/5 border border-white/10 text-white hover:bg-white/10',
-          socialButtonsBlockButtonText: 'text-white',
-          footerActionText: 'text-white/60',
-          footerActionLink: 'text-violet-400 hover:text-violet-300',
-          identityPreviewText: 'text-white',
-          identityPreviewEditButton: 'text-violet-400',
+          card: 'backdrop-blur-xl border border-violet-500/30 shadow-2xl shadow-violet-950/60',
+          headerTitle: '!text-white font-bold',
+          headerSubtitle: '!text-purple-100',
+          formButtonPrimary: '!bg-violet-600 hover:!bg-violet-500 !text-white font-semibold shadow-lg shadow-violet-900/40',
+          formFieldInput: '!bg-white/10 !border !border-white/25 !text-white focus:!border-violet-500 rounded-xl',
+          formFieldLabel: '!text-purple-100 font-medium',
+          dividerLine: '!bg-white/15',
+          dividerText: '!text-white/50',
+          socialButtonsBlockButton: '!bg-white/8 !border !border-white/20 !text-white hover:!bg-white/15',
+          socialButtonsBlockButtonText: '!text-white',
+          footerActionText: '!text-white/70',
+          footerActionLink: '!text-violet-400 hover:!text-violet-300',
+          identityPreviewText: '!text-white',
+          identityPreviewEditButton: '!text-violet-400',
+          formFieldErrorText: '!text-red-300',
+          alertText: '!text-red-200',
         }
       }}
     >

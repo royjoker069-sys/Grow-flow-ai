@@ -20,7 +20,7 @@ const STATS = [
   { value: "50K+", label: "Posts Generated" },
   { value: "2,400+", label: "Active Creators" },
   { value: "3 min", label: "Avg. Time per Idea" },
-  { value: "4.8/5", label: "Creator Rating" },
+  { value: "4.2/5", label: "Creator Rating" },
 ];
 
 const STEPS = [
@@ -94,31 +94,64 @@ const PLATFORMS = [
 
 const TESTIMONIALS = [
   {
-    name: "Sarah M.",
-    role: "Fitness creator · 18k followers",
-    avatar: "SM",
+    name: "Priya S.",
+    role: "Fitness & wellness creator · 9.2k followers",
+    avatar: "PS",
     avatarColor: "from-pink-500 to-rose-600",
-    text: "I went from spending 3 hours writing captions to 3 minutes. GrowFlow AI nails the tone for each platform — the LinkedIn posts actually sound professional, not like AI.",
-    stars: 5,
-    metric: "Saves 3 hrs/week",
+    text: "Wasn't expecting much honestly, but the Instagram captions are genuinely good — not that generic AI tone. LinkedIn posts needed a little tweaking but overall saves me hours every week.",
+    stars: 4,
+    metric: "Saves 4 hrs/week",
+    date: "Mar 2025",
   },
   {
     name: "Marcus T.",
     role: "Tech educator · 42k subscribers",
     avatar: "MT",
     avatarColor: "from-blue-500 to-violet-600",
-    text: "The Twitter thread generator is insane. I generated a thread on AI that got 800 retweets. The hooks it writes are genuinely better than what I write myself.",
+    text: "The Twitter thread generator is impressive. Generated a thread on AI tools that got 800+ retweets. Sometimes the hooks need a small edit but 80% of the time it's ready to post as-is.",
     stars: 5,
-    metric: "800 retweets",
+    metric: "800+ retweets",
+    date: "Feb 2025",
   },
   {
     name: "Aisha R.",
     role: "Lifestyle blogger · 31k followers",
     avatar: "AR",
     avatarColor: "from-amber-500 to-orange-600",
-    text: "Finally a tool that understands that one idea needs to sound different on Instagram vs LinkedIn. My content stopped feeling robotic the moment I switched.",
-    stars: 5,
+    text: "Finally something that gets the difference between Instagram and LinkedIn content. Wish generation was a bit faster sometimes, but the quality makes up for it. Using it daily for 2+ months.",
+    stars: 4,
     metric: "3x post frequency",
+    date: "Jan 2025",
+  },
+  {
+    name: "Rahul G.",
+    role: "Business coach · 6k followers",
+    avatar: "RG",
+    avatarColor: "from-emerald-500 to-teal-600",
+    text: "Started on the free plan, upgraded after day 2. Content quality is way above what I was manually writing. Not perfect for every niche but for business content it's solid.",
+    stars: 5,
+    metric: "Upgraded in 2 days",
+    date: "Mar 2025",
+  },
+  {
+    name: "Devon L.",
+    role: "Music producer · 3.1k followers",
+    avatar: "DL",
+    avatarColor: "from-red-500 to-orange-600",
+    text: "Took me a few tries to get used to how it works. Music niche content isn't always perfect but for general posts and thread ideas it saves real time. Would love more niche-specific tuning.",
+    stars: 3,
+    metric: "3 hrs saved/week",
+    date: "Feb 2025",
+  },
+  {
+    name: "Sneha K.",
+    role: "EdTech creator · 22k subscribers",
+    avatar: "SK",
+    avatarColor: "from-violet-500 to-purple-600",
+    text: "The viral hooks feature is my favourite — I've never been good at writing punchy intros. Some outputs still need editing but it's a great starting point. Way better than staring at a blank page.",
+    stars: 4,
+    metric: "2x faster posting",
+    date: "Mar 2025",
   },
 ];
 
@@ -203,7 +236,7 @@ export default function Home() {
         <div className="flex items-center gap-1">
           {[1,2,3,4,5].map(i => <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />)}
         </div>
-        <span className="text-xs font-semibold text-white/70">4.8/5</span>
+        <span className="text-xs font-semibold text-white/70">4.2/5</span>
         <span className="w-px h-3.5 bg-white/10" />
         <AnimatePresence mode="wait">
           <motion.span
@@ -468,43 +501,79 @@ export default function Home() {
             </div>
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">Real results from real creators</h2>
             <p className="text-white/40 text-base">Join thousands already growing faster with GrowFlow AI.</p>
+            <div className="flex items-center justify-center gap-2 mt-4">
+              <div className="flex items-center gap-0.5">
+                {[1,2,3,4].map(i => <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />)}
+                <Star className="w-4 h-4 text-amber-400" style={{ fill: 'rgba(251,191,36,0.3)' }} />
+              </div>
+              <span className="text-sm font-semibold text-white/70">4.2 out of 5</span>
+              <span className="text-xs text-white/30">· based on creator feedback</span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {TESTIMONIALS.map((t, i) => (
               <motion.div
                 key={t.name}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
+                transition={{ delay: i * 0.08 }}
                 className="relative rounded-2xl border border-white/8 p-6 overflow-hidden group"
                 style={{ background: "rgba(255,255,255,0.025)" }}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-violet-600/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <div className="relative">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: t.stars }).map((_, j) => (
-                        <Star key={j} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-0.5">
+                      {[1,2,3,4,5].map((j) => (
+                        <Star key={j} className={`w-3.5 h-3.5 ${j <= t.stars ? 'fill-amber-400 text-amber-400' : 'text-white/15'}`} style={j > t.stars ? { fill: 'rgba(255,255,255,0.07)' } : {}} />
                       ))}
                     </div>
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-2 py-0.5">{t.metric}</span>
+                    <span className="text-[10px] text-white/25">{t.date}</span>
                   </div>
-                  <p className="text-sm text-white/65 leading-relaxed mb-5">"{t.text}"</p>
-                  <div className="flex items-center gap-3 pt-4 border-t border-white/5">
-                    <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${t.avatarColor} flex items-center justify-center text-white font-bold text-xs`}>
-                      {t.avatar}
+                  <p className="text-sm text-white/65 leading-relaxed mb-4">"{t.text}"</p>
+                  <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${t.avatarColor} flex items-center justify-center text-white font-bold text-xs shrink-0`}>
+                        {t.avatar}
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-white">{t.name}</div>
+                        <div className="text-[10px] text-white/35">{t.role}</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-white">{t.name}</div>
-                      <div className="text-[10px] text-white/35">{t.role}</div>
-                    </div>
+                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-2 py-0.5 shrink-0 ml-2">{t.metric}</span>
                   </div>
                 </div>
               </motion.div>
             ))}
           </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            className="mt-10 text-center"
+          >
+            <div className="inline-flex flex-col items-center gap-3 rounded-2xl border border-white/8 px-8 py-6"
+              style={{ background: "rgba(255,255,255,0.015)" }}
+            >
+              <div className="flex items-center gap-1">
+                {[1,2,3,4,5].map(i => <Star key={i} className="w-4 h-4 fill-amber-400/40 text-amber-400/40" />)}
+              </div>
+              <p className="text-sm text-white/50">Used GrowFlow AI? We'd love to hear from you.</p>
+              <a
+                href="mailto:growflowaihelp@gmail.com?subject=My GrowFlow AI Review&body=Hi! Here's my honest review of GrowFlow AI:%0A%0ARating (out of 5): %0AMy experience: %0AWhat I liked most: %0AWhat could be better: %0A%0AThanks!"
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-violet-600/20 border border-violet-500/30 text-sm font-medium text-violet-300 hover:bg-violet-600/30 hover:text-violet-200 transition-all duration-200"
+              >
+                <Star className="w-3.5 h-3.5 fill-violet-400 text-violet-400" />
+                Leave a Review
+              </a>
+              <p className="text-[11px] text-white/25">Your review helps other creators make better decisions</p>
+            </div>
+          </motion.div>
         </div>
       </section>
 
