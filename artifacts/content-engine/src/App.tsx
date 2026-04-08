@@ -10,6 +10,7 @@ import Home from "./pages/home";
 import Generate from "./pages/generate";
 import History from "./pages/history";
 import HooksGenerator from "./pages/hooks";
+import Pricing from "./pages/pricing";
 import NotFound from "./pages/not-found";
 import { Layout } from "./components/layout";
 
@@ -161,6 +162,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/generate"><ProtectedRoute component={Generate} /></Route>
           <Route path="/history"><ProtectedRoute component={History} /></Route>
           <Route path="/hooks"><ProtectedRoute component={HooksGenerator} /></Route>
+          <Route path="/pricing"><ProtectedRoute component={Pricing} /></Route>
           
           <Route component={NotFound} />
         </Switch>
