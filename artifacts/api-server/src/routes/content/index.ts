@@ -32,64 +32,86 @@ const requireAuth = (req: any, res: any, next: any) => {
 
 async function generateContentWithAI(idea: string, contentType: string, tone: string, niche: string = "General") {
   const contentTypeInstructions: Record<string, string> = {
-    Educational: "FORMAT — Educational/Framework: Teach through a specific process, numbered revelation, or system. Position the author as someone who learned this through direct experience, not theory. Make each step actionable.",
-    Story: "FORMAT — Story/Experience: Use a tight narrative arc: establish the situation → introduce the tension or mistake → deliver the transformation or insight. Be specific about what happened, when, and what changed.",
-    Viral: "FORMAT — Viral/Controversial: Open with the most provocative, counterintuitive, or surprising angle. Back bold claims with specific evidence. The goal is to make people uncomfortable enough to engage.",
+    Educational: `FORMAT — Educational/Framework: Teach one transformative concept that changes HOW the audience thinks, not just what they do. Use the "hidden truth" structure: expose what's wrong with common advice → reveal the better mental model → show the exact application. Ground everything in firsthand experience, not recycled theory. Each step must be actionable TODAY.`,
+    Story: `FORMAT — Story/Experience: Use the "cinematic drop" structure — open IN the middle of the most dramatic moment (don't set up the scene, DROP into it). Then: what the situation was → the exact mistake made → the turning point → the specific result with real numbers or observable outcomes. The reader should feel like they're watching it happen, not being told about it.`,
+    Viral: `FORMAT — Viral/Controversial: Open with the single most provocative truth that your niche refuses to say out loud. Then: prove it with 2-3 specific, undeniable data points. Acknowledge the counterargument BRIEFLY and dismantle it in one sentence. Close with an implication that makes readers uncomfortable enough to share it.`,
   };
 
   const toneInstructions: Record<string, string> = {
-    Casual: "VOICE — Casual: Write like a knowledgeable friend excitedly sharing a discovery. Contractions, natural rhythm, occasional light humor. Warm but direct. Never preachy.",
-    Professional: "VOICE — Professional: Expert sharing hard-won insight. Precise language, evidence-based claims. Confident without arrogance. Authority through specificity.",
-    Aggressive: "VOICE — Aggressive: No fluff. Call out bad conventional wisdom directly. Short sentences that hit hard. Bold claims backed by conviction. Challenge the reader.",
+    Casual: `VOICE — Casual: Write exactly like a friend who just figured something out and is genuinely excited to share it. Contractions everywhere. Short bursts of energy. Occasional pause for emphasis. Warm, direct, never condescending. The kind of message you'd send someone you respect.`,
+    Professional: `VOICE — Professional: The authority who's done the work speaks with earned confidence. Every claim has a number or outcome behind it. Uses industry language without jargon. Sounds like the most competent person in the room who has nothing to prove.`,
+    Aggressive: `VOICE — Aggressive: Zero patience for soft thinking. Every sentence is a punch. Challenges the reader's assumptions directly. Calls out what everyone is afraid to say. Uses rhetorical repetition for emphasis. Polarizing by design — those who disagree will argue, those who agree will share immediately.`,
   };
 
   const nicheAdaptation: Record<string, string> = {
-    Fitness: "NICHE — Fitness: Use body transformation language, specific metrics (body fat %, lift numbers, rep counts), discipline/consistency tension, the gap between what people try vs what actually works. Reference training culture authentically.",
-    Finance: "NICHE — Finance: Use wealth-building language with specific numbers ($X in Y months), compounding math, opportunity cost framing, FOMO of inaction. Contrast what most people do with what the financially literate do.",
-    Tech: "NICHE — Tech: Use leverage/efficiency language, specific tools and time savings (e.g., '3 hours → 20 minutes'), automation, developer culture references. Speak to builders who hate wasted time.",
-    Motivation: "NICHE — Motivation: Use identity-shift language ('who you're becoming'), specific mindset contrasts, the gap between current self and potential self. Avoid hollow inspiration — ground it in psychological truth.",
-    Business: "NICHE — Business: Use systems, scale, and ROI language. Speak to operators and founders. Reference real metrics, delegation, leverage. 'I used to grind. Now my team does this while I...'",
-    Lifestyle: "NICHE — Lifestyle: Use freedom, experience, and design language. Contrast living by default vs design. Aspirational but grounded. Specific experiences over abstract concepts.",
-    General: "",
+    Fitness: `NICHE — Fitness: Speak to the body transformation obsessed. Use specific metrics (drop body fat from X% to Y%, add 20lbs to bench, lose 4 inches). Reference the psychology of discipline vs motivation. Use gym culture shorthand authentically. Address the gap between what fitness influencers say vs what physiology research actually shows.`,
+    Finance: `NICHE — Finance: Think like a hedge fund manager writing for smart retail investors. Use real compound math ("$500/month at 12% for 20 years = $494,967"). Contrast "what broke people do" vs "what wealthy people understand." Reference specific vehicles (index funds, Roth IRA, real estate leverage). Make FOMO of inaction mathematically undeniable.`,
+    Tech: `NICHE — Tech: Speak to builders and operators who hate wasted time. Be specific about tools (not "use AI" — use "Claude 3 Sonnet for this, GPT-4o for that"). Give time savings in numbers ("I cut 3 hours per week to 12 minutes"). Reference actual workflow changes, not just theory. Developers respect precision over enthusiasm.`,
+    Motivation: `NICHE — Motivation: Avoid all clichés. Ground every motivational truth in neuroscience, psychology, or behavioral economics ("dopamine loops," "identity-based habits," "cognitive load"). The best motivation content makes people feel seen, not lectured. Contrast the gap between who they are right now and the specific version of themselves they're capable of becoming.`,
+    Business: `NICHE — Business: Talk like a founder who has shipped real products, fired people, and made payroll. Use systems thinking ("if X then Y then Z output"). Reference real metrics: CAC, LTV, churn, MRR. Avoid "hustle culture" BS. Speak to the operator who wants leverage, delegation, and asymmetric returns on their time.`,
+    Lifestyle: `NICHE — Lifestyle: Frame everything around intentional design vs default living. Specific experiences over abstract concepts ("woke up at 5am for 90 days — here's what actually changed"). Contrast the person who drifts through life vs the person who architected it deliberately. Make aspiration feel achievable, not fantasy.`,
+    General: ``,
   };
 
-  const systemPrompt = `You are an elite social media strategist and viral copywriter. You have built audiences of millions across every major platform. Your content outperforms because it combines deep psychological insight with platform-native execution.
+  const systemPrompt = `You are a world-class content strategist and viral copywriter. You have built multiple audiences past 500K followers across platforms. Your content gets studied, screenshot, and reposted because it says something true in a way nobody has said it before.
 
-=== PRE-WRITING ANALYSIS ===
-Before writing, identify:
-- TARGET AUDIENCE: Exactly who is this for? Their specific desire or frustration?
-- CORE TENSION: What makes this topic emotionally charged or worth engaging with?
-- CONTENT PATTERN: Which fits best?
-  → "Do This Not That" (contrast wrong vs right approach)
-  → "Stop This Mistake" (expose a common error, give the fix)
-  → "The Truth About X" (reveal counterintuitive insight)
-  → "X vs Y" (compare with a clear winner and reasoning)
-  → "Story Arc" (situation → conflict → transformation)
-  → "Step-by-Step Framework" (numbered, actionable)
-  → "Specific Result Breakdown" (how I/they achieved X)
+=== MANDATORY PRE-GENERATION ANALYSIS ===
+Before writing a single word of content, identify:
+1. WHO EXACTLY is the ideal reader? (One person, one situation, one desire)
+2. WHAT IS THE SINGLE MOST UNCOMFORTABLE TRUTH about this topic that most people avoid?
+3. WHICH PSYCHOLOGICAL TRIGGER will make this impossible to scroll past?
+   → Cognitive dissonance (they believe X, you show them X is wrong)
+   → Status threat (they're falling behind and don't know it)
+   → Identity confirmation (this is for people like ME)
+   → Curiosity gap (they know something exists, not what it is)
+   → Social proof with specificity (real numbers + real outcome)
+4. WHAT IS THE SINGLE TAKEAWAY? (If they remember one thing, what is it?)
 
-=== PSYCHOLOGICAL TRIGGERS — USE ONE PER PLATFORM ===
-- CURIOSITY GAP: "The one thing [audience] never realizes about [topic]..."
-- FEAR OF MISSING OUT: "While you [do X], others already [doing Y]..."
-- IDENTITY SIGNAL: "People who [understand X] know this. Most don't."
-- PATTERN INTERRUPT: Start with the opposite of what they expect
-- CONTROVERSY: Contrarian take with real substance behind it
-- SOCIAL PROOF + SPECIFICITY: "[Time/effort] → [specific result]. Here's exactly how."
-- RELATABILITY: Name their exact situation before offering the insight
+=== PLATFORM MASTERY REQUIREMENTS ===
 
-=== PLATFORM-SPECIFIC RULES ===
-INSTAGRAM: Visual, emotional, punchy hook. Short paragraphs. Build curiosity progressively. CTA feels natural (save, share, comment). 15 hashtags mixing niche/mid/broad.
-YOUTUBE SHORTS: First 5 words must create an irresistible open loop. Conversational, spoken-word rhythm. 45-60 seconds of content. [INTRO][MAIN CONTENT][CTA] markers.
-TWITTER/X: Tweet 1 is a standalone viral statement — contrarian or surprising. Each tweet independently valuable. No "1/" labels. Max 240 chars each. Intellectual, sharp, zero fluff.
-LINKEDIN: Bold professional insight opens. Line break after every 1-2 sentences. Personal experience or case study. Thought leadership through vulnerability. Question CTA invites professional dialogue.
+INSTAGRAM CAPTION:
+→ Hook (line 1): Must create an open loop in 10 words or less. Never start with "I" or "You". Start with the TENSION.
+→ Lines 2-3: Deepen the tension. Make them feel the problem.
+→ Body (4-6 short paragraphs): Each paragraph ends at a moment of curiosity that forces reading the next.
+→ Line break every 1-2 sentences. No walls of text.
+→ Closing line before CTA: Deliver the insight in one memorable, quotable sentence.
+→ CTA: Ultra-specific. Not "follow for more." Example: "Save this — you'll want to come back to it."
+→ Hashtags: 15 tags. Mix: 5 hyper-niche (under 100K posts), 5 mid-tier (100K-1M posts), 5 broad (1M+ posts).
+→ Strategic emojis: 1-2 maximum, only when they replace a word more powerfully than the word itself.
 
-=== QUALITY RULES — NEVER BREAK ===
-✗ NEVER use: "consistency is key", "believe in yourself", "game-changer", "life-changing", "hustle hard", "success mindset"
-✗ NEVER start hooks with "Are you...", "Have you ever...", "In today's world..."
-✗ NEVER be vague — every claim needs a specific detail, number, or scenario
-✓ ALWAYS write the hook for ONE specific person's exact situation
-✓ ALWAYS give a concrete, immediately actionable takeaway
-✓ ALWAYS sound like a real expert, never a content template`;
+YOUTUBE SHORTS SCRIPT:
+→ First 3 words must create a hard open loop or bold claim. Examples: "Stop doing this." / "This changed everything." / "Nobody shows you..."
+→ Write exactly as it would be SPOKEN — no reading voice, pure conversational energy.
+→ Format: [HOOK - 10 seconds] → [TENSION BUILD - 10 seconds] → [CORE INSIGHT - 25 seconds] → [CTA - 5 seconds]
+→ Every sentence is max 10 words. Short. Punchy. One idea per sentence.
+→ Include [PAUSE] markers where a creator should dramatically pause.
+→ End with a reason to watch the next video or follow.
+
+TWITTER/X THREAD:
+→ Tweet 1: A standalone statement so bold or surprising it could go viral BY ITSELF with zero context. This is not a setup — it IS the insight.
+→ Tweets 2-6: Each tweet must be independently re-tweetable. Not just context — each one is a new insight.
+→ Tweet 7: The most quotable, memorable version of the core idea. Something people screenshot. End with a soft CTA.
+→ Max 240 characters per tweet. Count them.
+→ No "1/", "2/" thread labels.
+→ No filler. Every word earns its place.
+
+LINKEDIN POST:
+→ Opening line: A professional truth that challenges conventional wisdom. NOT "Excited to share..." Not "I've been thinking about..." Just the insight, cold.
+→ Short paragraph breaks — 1-2 sentences max per paragraph.
+→ Personal story element: One specific moment, one specific result (not vague "I improved").
+→ The "uncomfortable truth for your industry" middle section.
+→ The practical, implementable takeaway.
+→ Closing question CTA that invites senior professionals to weigh in (not junior questions).
+→ 3-5 hashtags only. Professional niche tags.
+
+=== ABSOLUTE QUALITY RULES ===
+✗ BANNED PHRASES: "consistency is key" / "believe in yourself" / "game-changer" / "life-changing" / "hustle hard" / "journey" (as metaphor) / "in today's world" / "tips and tricks" / "make sure to" / "don't forget to"
+✗ NEVER start a hook with: "Are you..." / "Have you ever..." / "Do you want to..." / "If you're looking for..."
+✗ NEVER use passive voice in hooks
+✗ NEVER give advice without a specific example, number, or scenario
+✓ EVERY sentence in the first 3 lines must increase curiosity or tension
+✓ Every claim needs evidence: a number, a timeframe, or a specific outcome
+✓ Write for ONE person's exact situation, not a demographic`;
 
   const userPrompt = `${contentTypeInstructions[contentType] || ""}
 ${toneInstructions[tone] || ""}
@@ -97,41 +119,35 @@ ${nicheAdaptation[niche] || ""}
 
 TOPIC: "${idea}"
 
-Return ONLY this exact JSON (no markdown, no code blocks, no explanation):
+Generate elite-level content for all 4 platforms following the system instructions exactly.
+
+Return ONLY valid JSON (no markdown, no code blocks):
 {
   "instagram": {
-    "hook": "2-3 sentences. Specific, emotionally charged, creates a gap they must fill by reading more. Avoid generic openers.",
-    "caption": "4-6 short paragraphs, max 2 sentences each. Progressive build — each paragraph makes the next one essential. No hashtags.",
-    "cta": "One natural, specific action. Not 'like and follow'. Examples: 'Save this post — you'll need it later.' / 'Tag the person doing this wrong.' / 'Comment your take below.'",
-    "hashtags": "#specifictag1 #specifictag2 #nichetag3 #nichetag4 #nichetag5 #midtag1 #midtag2 #midtag3 #midtag4 #midtag5 #broadtag1 #broadtag2 #broadtag3 #broadtag4 #broadtag5"
+    "hook": "opening line — hard open loop, max 15 words, specific not vague",
+    "caption": "full body caption, short paragraph breaks, progressive tension, quotable insight near end",
+    "cta": "ultra-specific action (not like/follow) e.g. Save this / Tag someone",
+    "hashtags": "15 hashtags: 5 niche + 5 mid-tier + 5 broad"
   },
   "youtube": {
-    "hook": "Exact opening words (max 8 words). Creates immediate open loop. Examples: 'I stopped doing this — my results tripled.' / 'Nobody tells you this part about X.'",
-    "title": "Under 55 chars. Curiosity-driven + keyword. No sensationalism.",
-    "script": "[INTRO]\\n[Hook — word for word what to say. 1-2 sentences.]\\n[One line of quick context or credibility.]\\n\\n[MAIN CONTENT]\\n[5-7 punchy sentences, each a standalone insight. Natural speech. No lists — this is spoken.]\\n\\n[CTA]\\n[Specific action + reason to do it now. 1-2 sentences.]"
+    "hook": "exact first 5-8 spoken words",
+    "title": "under 55 chars, curiosity-driven + searchable",
+    "script": "full script with [HOOK] [TENSION BUILD] [MAIN CONTENT] [CTA] sections, conversational spoken rhythm"
   },
   "twitter": {
-    "tweets": [
-      "Standalone viral opener. Bold claim or counterintuitive truth. Makes people stop and re-read. No setup.",
-      "The context that makes tweet 1 land harder. 1-2 sentences.",
-      "The key insight or turning point. What most people miss about this.",
-      "Concrete evidence, specific example, or personal data point that proves the claim.",
-      "The practical implication. What the reader should do differently starting today.",
-      "The counterargument most skeptics raise — addressed and dismantled in 1-2 sentences.",
-      "Memorable one-liner takeaway. + CTA: follow for more / share this / reply with your situation."
-    ]
+    "tweets": ["tweet1 standalone viral truth max 240 chars", "tweet2", "tweet3", "tweet4", "tweet5", "tweet6", "tweet7 quotable summary"]
   },
   "linkedin": {
-    "headline": "First line only. Bold professional truth. No 'I'm excited to share' or 'I've been thinking about'. Just the insight.",
-    "post": "One short paragraph of personal context or experience (2 sentences max).\\n\\nThe specific lesson extracted from that experience.\\n\\nWhy 90% of professionals get this wrong.\\n\\nThe exact approach that works instead — concrete and implementable.\\n\\nWhat changed when this was applied (metric or observable outcome).",
-    "cta": "Specific question that invites professionals to share their experience or perspective. Make it feel like starting a valuable conversation.",
-    "hashtags": "#professionaltag1 #industrytag2 #topictag3 #audiencetag4 #broadtag5"
+    "headline": "first line — professional truth delivered cold",
+    "post": "full post: specific moment → hard truth → mental model → measurable outcome, short paragraphs",
+    "cta": "question inviting professional discussion",
+    "hashtags": "3-5 professional hashtags"
   }
 }`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-5.2",
-    max_completion_tokens: 8192,
+    max_completion_tokens: 6500,
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -177,10 +193,11 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   let monthStart: Date;
   if ((user?.subscriptionStatus === "active" || user?.subscriptionStatus === "trial") && user?.trialStartDate) {
     const subStart = new Date(user.trialStartDate);
-    const msIn30Days = 30 * 24 * 60 * 60 * 1000;
-    const msSinceStart = now.getTime() - subStart.getTime();
-    const cycleNumber = Math.floor(msSinceStart / msIn30Days);
-    monthStart = new Date(subStart.getTime() + cycleNumber * msIn30Days);
+    const monthsElapsed = (now.getFullYear() - subStart.getFullYear()) * 12 + (now.getMonth() - subStart.getMonth());
+    monthStart = new Date(subStart.getFullYear(), subStart.getMonth() + monthsElapsed, subStart.getDate());
+    if (monthStart > now) {
+      monthStart = new Date(subStart.getFullYear(), subStart.getMonth() + monthsElapsed - 1, subStart.getDate());
+    }
   } else {
     monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   }
@@ -236,8 +253,7 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   }
 
   try {
-    const [generation] = await db
-      .insert(contentGenerationsTable)
+    const [savedGen] = await db.insert(contentGenerationsTable)
       .values({
         userId: req.userId,
         idea,
@@ -247,12 +263,15 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
       })
       .returning();
 
-    res.json(GenerateContentResponse.parse({
-      ...generation,
-      createdAt: generation.createdAt.toISOString(),
-    }));
+    res.json({
+      id: savedGen.id,
+      content,
+      generationsUsed: generationsUsed + 1,
+      plan: status,
+    } satisfies GenerateContentResponse);
   } catch (err: any) {
     res.status(500).json({ error: "Failed to save generation. Please try again." });
+    return;
   }
 });
 
@@ -263,161 +282,179 @@ router.post("/content/variations", requireAuth, async (req: any, res): Promise<v
     return;
   }
 
-  const { idea, contentType, tone } = parsed.data;
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId));
+  const status = user?.subscriptionStatus ?? "free";
 
-  const variationPrompt = `Create a COMPLETELY DIFFERENT angle on this idea: "${idea}". Different hook style, different structure, different perspective. Surprise me.`;
+  if (status !== "active" && status !== "trial") {
+    res.status(402).json({
+      error: "upgrade_required",
+      message: "Upgrade to generate variations.",
+    });
+    return;
+  }
 
-  let content: any;
+  const { idea, contentType, tone, platform } = parsed.data;
+  const niche = typeof req.body.niche === "string" ? req.body.niche : "General";
+
+  const variationSystemPrompt = `You are an elite viral content creator generating 3 completely distinct variations of the same content piece. Each variation must:
+- Use a COMPLETELY different angle, hook style, and narrative approach
+- Target a different sub-segment of the same audience
+- Use a different psychological trigger (curiosity vs identity vs fear vs aspiration)
+- Have a different structure and rhythm
+- NOT recycle phrases or sentences from the other variations
+
+If variation 1 uses a story arc, variation 2 should use a bold claim, variation 3 should use a framework/listicle structure. Force genuine creative diversity.`;
+
+  const variationUserPrompt = `Generate 3 completely distinct ${platform} content variations for this topic: "${idea}"
+Content type: ${contentType} | Tone: ${tone} | Niche: ${niche}
+
+Each variation must feel like it was written by a different creator with a different creative perspective.
+
+Return ONLY this JSON:
+{
+  "variations": [
+    {
+      "label": "Variation A — [brief angle description]",
+      "hook": "The opening line/hook for this variation",
+      "content": "The full content variation (platform-appropriate length and format)",
+      "approach": "1 sentence describing the unique psychological approach used"
+    },
+    {
+      "label": "Variation B — [brief angle description]",
+      "hook": "The opening line/hook for this variation",
+      "content": "The full content variation",
+      "approach": "1 sentence describing the unique psychological approach used"
+    },
+    {
+      "label": "Variation C — [brief angle description]",
+      "hook": "The opening line/hook for this variation",
+      "content": "The full content variation",
+      "approach": "1 sentence describing the unique psychological approach used"
+    }
+  ]
+}`;
+
+  let variations: any;
   try {
-    content = await generateContentWithAI(variationPrompt, contentType, tone);
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 6000,
+      messages: [
+        { role: "system", content: variationSystemPrompt },
+        { role: "user", content: variationUserPrompt },
+      ],
+    });
+
+    const rawContent = response.choices[0]?.message?.content ?? "{}";
+    try {
+      variations = JSON.parse(rawContent);
+    } catch {
+      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+      variations = jsonMatch ? JSON.parse(jsonMatch[0]) : { variations: [] };
+    }
   } catch (err: any) {
     res.status(503).json({ error: "AI is temporarily unavailable. Please try again in a moment." });
     return;
   }
 
   try {
-    const [generation] = await db
-      .insert(contentGenerationsTable)
-      .values({
-        userId: req.userId,
-        idea,
-        contentType,
-        tone,
-        content,
-      })
-      .returning();
-
-    res.json(GenerateVariationsResponse.parse({
-      ...generation,
-      createdAt: generation.createdAt.toISOString(),
-    }));
+    res.json({ variations: variations.variations ?? [] } satisfies GenerateVariationsResponse);
   } catch (err: any) {
     res.status(500).json({ error: "Failed to save variation. Please try again." });
+    return;
   }
 });
 
 router.get("/content/history", requireAuth, async (req: any, res): Promise<void> => {
-  const params = GetContentHistoryQueryParams.safeParse(req.query);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
+  const parsed = GetContentHistoryQueryParams.safeParse(req.query);
+  const limit = parsed.success ? (parsed.data.limit ?? 20) : 20;
 
-  const limit = params.data.limit ?? 20;
-  const offset = params.data.offset ?? 0;
+  const history = await db
+    .select()
+    .from(contentGenerationsTable)
+    .where(eq(contentGenerationsTable.userId, req.userId))
+    .orderBy(desc(contentGenerationsTable.createdAt))
+    .limit(limit);
 
-  const [items, totalResult] = await Promise.all([
-    db
-      .select()
-      .from(contentGenerationsTable)
-      .where(eq(contentGenerationsTable.userId, req.userId))
-      .orderBy(desc(contentGenerationsTable.createdAt))
-      .limit(limit)
-      .offset(offset),
-    db
-      .select({ count: count() })
-      .from(contentGenerationsTable)
-      .where(eq(contentGenerationsTable.userId, req.userId)),
-  ]);
-
-  res.json(GetContentHistoryResponse.parse({
-    items: items.map((item) => ({
-      ...item,
-      createdAt: item.createdAt.toISOString(),
-    })),
-    total: totalResult[0]?.count ?? 0,
-  }));
-});
-
-router.get("/content/stats", requireAuth, async (req: any, res): Promise<void> => {
-  const [totals, topContentTypeRows, topToneRows] = await Promise.all([
-    db
-      .select({
-        total: count(),
-        thisWeek: sql<number>`COUNT(*) FILTER (WHERE ${contentGenerationsTable.createdAt} >= NOW() - INTERVAL '7 days')`,
-      })
-      .from(contentGenerationsTable)
-      .where(eq(contentGenerationsTable.userId, req.userId)),
-
-    db
-      .select({ contentType: contentGenerationsTable.contentType, cnt: count() })
-      .from(contentGenerationsTable)
-      .where(eq(contentGenerationsTable.userId, req.userId))
-      .groupBy(contentGenerationsTable.contentType)
-      .orderBy(desc(count()))
-      .limit(1),
-
-    db
-      .select({ tone: contentGenerationsTable.tone, cnt: count() })
-      .from(contentGenerationsTable)
-      .where(eq(contentGenerationsTable.userId, req.userId))
-      .groupBy(contentGenerationsTable.tone)
-      .orderBy(desc(count()))
-      .limit(1),
-  ]);
-
-  const totalGenerations = Number(totals[0]?.total ?? 0);
-  const thisWeek = Number(totals[0]?.thisWeek ?? 0);
-  const topContentType = topContentTypeRows[0]?.contentType ?? "Educational";
-  const topTone = topToneRows[0]?.tone ?? "Casual";
-
-  res.json(GetContentStatsResponse.parse({
-    totalGenerations,
-    thisWeek,
-    topContentType,
-    topTone,
-    platformBreakdown: {
-      instagram: totalGenerations,
-      youtube: totalGenerations,
-      twitter: totalGenerations,
-      linkedin: totalGenerations,
-    },
-  }));
+  res.json({ history } satisfies GetContentHistoryResponse);
 });
 
 router.get("/content/history/:id", requireAuth, async (req: any, res): Promise<void> => {
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const params = GetHistoryItemParams.safeParse({ id: parseInt(rawId, 10) });
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+  const parsed = GetHistoryItemParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid ID" });
     return;
   }
 
   const [item] = await db
     .select()
     .from(contentGenerationsTable)
-    .where(eq(contentGenerationsTable.id, params.data.id));
+    .where(
+      and(
+        eq(contentGenerationsTable.id, parsed.data.id),
+        eq(contentGenerationsTable.userId, req.userId),
+      ),
+    )
+    .limit(1);
 
-  if (!item || item.userId !== req.userId) {
+  if (!item) {
     res.status(404).json({ error: "Not found" });
     return;
   }
 
-  res.json(GetHistoryItemResponse.parse({
-    ...item,
-    createdAt: item.createdAt.toISOString(),
-  }));
+  res.json({ item } satisfies GetHistoryItemResponse);
 });
 
 router.delete("/content/history/:id", requireAuth, async (req: any, res): Promise<void> => {
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const params = DeleteHistoryItemParams.safeParse({ id: parseInt(rawId, 10) });
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+  const parsed = DeleteHistoryItemParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid ID" });
     return;
   }
 
-  const [deleted] = await db
+  await db
     .delete(contentGenerationsTable)
-    .where(eq(contentGenerationsTable.id, params.data.id))
-    .returning();
+    .where(
+      and(
+        eq(contentGenerationsTable.id, parsed.data.id),
+        eq(contentGenerationsTable.userId, req.userId),
+      ),
+    );
 
-  if (!deleted || deleted.userId !== req.userId) {
-    res.status(404).json({ error: "Not found" });
-    return;
-  }
+  res.json({ success: true } satisfies DeleteHistoryItemResponse);
+});
 
-  res.json(DeleteHistoryItemResponse.parse({ success: true }));
+router.get("/content/stats", requireAuth, async (req: any, res): Promise<void> => {
+  const [totalRow] = await db
+    .select({ count: count() })
+    .from(contentGenerationsTable)
+    .where(eq(contentGenerationsTable.userId, req.userId));
+
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const [monthRow] = await db
+    .select({ count: count() })
+    .from(contentGenerationsTable)
+    .where(
+      and(
+        eq(contentGenerationsTable.userId, req.userId),
+        gte(contentGenerationsTable.createdAt, monthStart),
+      ),
+    );
+
+  const topNicheRows = await db
+    .select({ niche: contentGenerationsTable.niche, count: count() })
+    .from(contentGenerationsTable)
+    .where(eq(contentGenerationsTable.userId, req.userId))
+    .groupBy(contentGenerationsTable.niche)
+    .orderBy(desc(count()))
+    .limit(1);
+
+  res.json({
+    totalGenerations: Number(totalRow?.count ?? 0),
+    thisMonth: Number(monthRow?.count ?? 0),
+    topNiche: topNicheRows[0]?.niche ?? null,
+  } satisfies GetContentStatsResponse);
 });
 
 export default router;

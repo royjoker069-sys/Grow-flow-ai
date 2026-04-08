@@ -4,73 +4,74 @@ import { requireAuth, requirePlanOrTrial, consumeToolTrial } from "../../middlew
 
 const router: IRouter = Router();
 
-const CONTENT_PATTERNS = [
-  "Do This Not That",
-  "Stop This Mistake",
-  "The Truth About X",
-  "X vs Y Comparison",
-  "Story Arc (Before → After)",
-  "Step-by-Step Framework",
-  "Specific Result Breakdown",
-  "Contrarian Opinion",
-  "Little-Known Secret",
-  "Common Myth Debunked",
-];
-
 const nicheContextMap: Record<string, string> = {
-  Fitness: "fitness, workout, nutrition, body transformation, training, health",
-  Finance: "personal finance, investing, wealth building, money management, financial freedom",
-  Tech: "technology, software, productivity tools, automation, coding, AI",
-  Motivation: "mindset, personal development, goal setting, habits, psychology, success",
-  Business: "entrepreneurship, startups, marketing, sales, leadership, operations",
-  Lifestyle: "life design, travel, relationships, creativity, experiences, minimalism",
-  General: "general content creation, personal brand, social media growth",
+  Fitness: "body transformation, training optimization, nutrition science, gym culture, injury prevention, performance metrics, workout psychology, recovery",
+  Finance: "wealth building, investment strategies, financial independence, tax optimization, passive income streams, debt elimination, compound growth, money psychology",
+  Tech: "AI tools, developer productivity, automation workflows, SaaS building, technical writing, open source, tech career growth, software architecture",
+  Motivation: "behavior change, habit formation, identity transformation, cognitive psychology, peak performance, mental resilience, self-discipline, goal architecture",
+  Business: "startup strategy, marketing systems, sales frameworks, team building, founder psychology, product-market fit, revenue scaling, operational leverage",
+  Lifestyle: "intentional design, minimalism vs maximalism, relationship design, travel intelligence, creative living, morning/evening systems, energy management",
+  General: "content creation, personal brand building, social media growth, creator monetization, audience psychology",
+};
+
+const nichePainPoints: Record<string, string> = {
+  Fitness: "People are overwhelmed by conflicting advice, secretly afraid they're doing it wrong, and frustrated by plateaus they can't explain. They want to feel like they finally know the truth.",
+  Finance: "People feel left behind financially, embarrassed by their money decisions, and scared of making the wrong move. They want to feel smart and in control, not stupid and reactive.",
+  Tech: "Developers and builders are drowning in tool overwhelm, fighting with their own workflows, and worried they're missing the tools everyone else is using. They want an unfair advantage.",
+  Motivation: "People are stuck in a loop of starting and quitting, tired of generic advice that doesn't work for them, and starting to wonder if something is wrong with them. They want to feel understood.",
+  Business: "Founders and operators are grinding without traction, making decisions blindly, and watching competitors win with inferior products. They want systems that actually produce leverage.",
+  Lifestyle: "People feel like they're living someone else's life, constantly busy but never fulfilled, designing their day around obligations instead of intentions. They want permission to live differently.",
+  General: "Creators feel invisible despite putting in the work, unsure what content actually performs, and struggling to find their unique angle. They want clarity on what to create next.",
 };
 
 router.post("/ideas/generate", requireAuth, requirePlanOrTrial("ideas"), async (req: any, res): Promise<void> => {
   const { niche = "General", goal = "grow my audience" } = req.body;
 
   const nicheContext = nicheContextMap[niche] || nicheContextMap["General"];
+  const painPoint = nichePainPoints[niche] || nichePainPoints["General"];
 
-  const systemPrompt = `You are an expert content strategist who generates high-performing content ideas for ${niche} creators. You know exactly what works on social media because you deeply understand:
-- Human psychology and what triggers sharing behavior
-- Platform algorithms and what they reward
-- The difference between generic content that gets ignored and specific content that goes viral
+  const systemPrompt = `You are a content strategist who has reverse-engineered why certain pieces of content get millions of views while identical content on the same topic gets ignored. You know it comes down to three things: the SPECIFICITY of the angle, the PSYCHOLOGICAL PRECISION of the hook, and whether the idea hits the audience's EXACT current pain point.
 
-Your ideas are:
-- SPECIFIC: Each idea targets a precise pain point or desire, never a vague topic
-- STRATEGIC: Each idea uses a proven content pattern that outperforms generic posts
-- ACTIONABLE: Each idea can be executed immediately by a creator
-- DIFFERENTIATED: No two ideas use the same approach or angle
+Your content ideas are used by creators who go from 0 to 100K followers because each idea:
+- Targets ONE specific person in ONE specific situation (not "fitness people" — "the person who's been training for 2 years and still doesn't look like they train")
+- Uses a proven content pattern but applies it in a non-obvious way to this niche
+- Has a hook so good that the creator IMMEDIATELY wants to make it
 
+NICHE: ${niche}
 NICHE CONTEXT: ${nicheContext}
+AUDIENCE PSYCHOLOGY: ${painPoint}
 CREATOR GOAL: ${goal}
 
-Quality standard: If an idea could apply to literally any niche, it's too generic. Reject it and start over.`;
+QUALITY TEST for each idea:
+1. Is it specific enough that someone in the niche instantly recognizes their own situation?
+2. Would someone who knows this niche think "that's a clever angle I haven't seen before"?
+3. Does the hook create genuine tension or curiosity in the first 10 words?
+4. Could this genuinely go viral, or is it just decent content?
 
-  const patternsList = CONTENT_PATTERNS.map((p, i) => `Idea ${i + 1}: Use the "${p}" pattern`).join("\n");
+If any idea fails this test, replace it with one that passes.`;
 
-  const userPrompt = `Generate exactly 10 battle-tested content ideas for a ${niche} creator whose goal is to ${goal}.
+  const userPrompt = `Generate 10 high-performing content ideas for a ${niche} creator whose goal is to ${goal}.
 
-Each idea must use a different content pattern:
-${patternsList}
+Each idea must use a DIFFERENT content pattern and angle. Cover diverse approaches: contrarian take, personal story, framework breakdown, myth debunking, result breakdown, comparison, insider secret, controversial opinion, psychological insight, and a trend-driven angle.
 
-For each idea, provide:
-- idea: The specific content topic/title (concrete, not vague)
-- hook: The exact first line someone would read or hear (specific, creates immediate curiosity)
-- angle: The unique perspective or framing that makes this stand out from 1000 other posts on this topic
-- whyItWorks: The psychological reason this will drive engagement (1-2 sentences, name the specific mechanism)
-- pattern: Which content pattern it uses (from the list above)
+For each idea provide:
+- "idea": The specific content title/hook concept (concrete, max 15 words, could be a post title itself)
+- "hook": The EXACT first line a creator would use — not a description of the hook, the actual hook sentence ready to use
+- "angle": The unique perspective that makes this stand out from 1000 other posts on the same topic (1-2 sentences)
+- "whyItWorks": The specific psychological mechanism that drives engagement — name the trigger (e.g., "Creates status anxiety by implying the reader is unknowingly behind") (2 sentences max)
+- "platform": Which platform this would perform best on and why ("Instagram" | "Twitter" | "YouTube Shorts" | "LinkedIn" | "All")
+- "pattern": The content pattern used (e.g., "Contrarian Opinion", "Myth Debunk", "Specific Result Breakdown", "Framework", "Story Arc", "Do This Not That", "Insider Secret", "Trend Commentary", "Identity Signal", "Comparison")
 
 Return ONLY this exact JSON (no markdown, no code blocks):
 {
   "ideas": [
     {
       "idea": "specific topic/title here",
-      "hook": "exact first line here",
-      "angle": "the unique angle here",
-      "whyItWorks": "psychological reason here",
-      "pattern": "pattern name here"
+      "hook": "the exact first line ready to use",
+      "angle": "unique perspective that makes this stand out",
+      "whyItWorks": "specific psychological mechanism at play",
+      "platform": "best platform + brief reason",
+      "pattern": "content pattern name"
     }
   ]
 }`;
@@ -78,7 +79,7 @@ Return ONLY this exact JSON (no markdown, no code blocks):
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-5.2",
-      max_completion_tokens: 4000,
+      max_completion_tokens: 5000,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },

@@ -5,64 +5,87 @@ import { requireAuth, requirePlanOrTrial, consumeToolTrial } from "../../middlew
 const router: IRouter = Router();
 
 const nicheContextMap: Record<string, string> = {
-  Fitness: "fitness, workout routines, nutrition, body transformation, training, health optimization, gym culture",
-  Finance: "personal finance, investing, wealth building, money management, financial independence, passive income",
-  Tech: "technology trends, software tools, AI, automation, productivity, startups, developer culture",
-  Motivation: "mindset, personal development, habits, productivity, psychology, self-improvement, success principles",
-  Business: "entrepreneurship, marketing, sales, leadership, startups, scaling, operations, brand building",
-  Lifestyle: "life design, travel, relationships, creativity, minimalism, wellness, daily habits",
-  Fashion: "fashion trends, styling, outfits, aesthetics, personal style, streetwear, luxury",
-  Food: "food content, recipes, restaurants, cooking techniques, food culture, nutrition, food business",
-  Parenting: "parenting tips, child development, family life, education, mom/dad creator content",
-  Education: "online learning, skill development, courses, knowledge sharing, teaching, edtech",
-  General: "content creation, personal brand, social media growth, creator economy",
+  Fitness: "body transformation, workout science, nutrition optimization, gym psychology, training methodologies (calisthenics, powerlifting, hypertrophy, functional), recovery protocols, biohacking",
+  Finance: "personal finance, stock market investing, real estate, crypto/Web3, tax strategies, side income, FIRE movement, financial psychology, debt payoff systems",
+  Tech: "AI tools and workflows, developer culture, SaaS and no-code, productivity systems, automation, cybersecurity, cloud architecture, open source",
+  Motivation: "behavior change science, identity-based habits, neuroscience of discipline, peak performance, cognitive biases, mindset architecture, stoic philosophy in modern context",
+  Business: "startup culture, B2B marketing, content-led growth, personal brand monetization, leadership psychology, remote work dynamics, creator economy business models",
+  Lifestyle: "intentional living, aesthetic culture, digital nomad life, minimalism vs maximalism, morning routines, relationship design, slow living vs high achievement",
+  Fashion: "fashion trends, styling systems, color theory, capsule wardrobes, streetwear, sustainable fashion, personal aesthetics",
+  Food: "food science and nutrition myths, viral recipes, restaurant culture, food business building, dietary debates, ancestral diets vs modern nutrition",
+  Parenting: "child psychology, education alternatives, conscious parenting, screen time debates, developmental milestones, parent mental health",
+  Education: "online learning revolution, skill stacking, attention economy and learning, AI in education, credential alternatives",
+  General: "content creation, personal brand building, creator economy, social media algorithm strategy, audience psychology",
+};
+
+const nicheTrendDrivers: Record<string, string> = {
+  Fitness: "Research-backed training myths being debunked, ozempic and GLP-1 discourse, hybrid athlete trend, zone 2 cardio revival, cold exposure science, sleep optimization, ultra-processed food debate",
+  Finance: "Interest rate environment impacts, AI job displacement and income diversification, housing market reality checks, Gen Z wealth-building differently than millennials, bank failure fears, frugality vs investment debates",
+  Tech: "AI replacing junior roles, vibe coding and AI agents, no-code vs low-code, remote work reversals, big tech layoffs and indie hacker rise, cursor/claude/GPT workflow wars",
+  Motivation: "Dopamine detox backlash, identity-based change vs willpower-based, ADHD content creator explosion, therapy culture normalization, male mental health conversation shift",
+  Business: "AI-first business models, solo founder wins, content flywheel strategies, B2B creator economy, product-led growth, agency to SaaS pivots, community as moat",
+  Lifestyle: "Anti-hustle culture shift, portfolio careers, digital minimalism, work-life integration vs separation, slow living philosophy, intentional consumption",
+  Fashion: "De-influencing movement, quiet luxury vs maximalism, fast fashion backlash with alternatives, AI-generated fashion concepts, vintage resale culture",
+  Food: "Carnivore vs plant-based debate, seed oil controversy, glucose monitoring culture, ultra-processed food research, ancestral diet revival, food as medicine",
+  Parenting: "Gentle parenting backlash, phone-free childhood movement, helicopter vs free-range, parent burnout visibility, education system questioning",
+  Education: "College ROI crisis, skill-based hiring growth, micro-credential revolution, AI tutor adoption, content creator as educator",
+  General: "Short-form vs long-form debate, authenticity trend, AI-generated content detection fears, creator burnout conversation, niche vs broad audience strategy",
 };
 
 router.post("/trends/generate", requireAuth, requirePlanOrTrial("trends"), async (req: any, res): Promise<void> => {
   const { niche = "General" } = req.body as { niche?: string };
 
   const nicheContext = nicheContextMap[niche] || nicheContextMap["General"];
+  const trendDrivers = nicheTrendDrivers[niche] || nicheTrendDrivers["General"];
 
-  const systemPrompt = `You are a world-class social media trend analyst and content strategist with deep knowledge of what's going viral RIGHT NOW across Instagram, TikTok, YouTube Shorts, Twitter, and LinkedIn.
+  const systemPrompt = `You are a social media trend intelligence analyst who tracks virality patterns across Instagram, TikTok, YouTube Shorts, Twitter, and LinkedIn. You identify content that is CURRENTLY exploding — not trends from last year.
 
-You understand:
-- The psychology behind trending content (why people stop scrolling, share, and engage)
-- Platform algorithm patterns and what content types get pushed
-- Emerging conversations, debates, and cultural moments in each niche
-- The difference between evergreen content and trend-driven spikes
+You understand WHY content trends at the intersection of:
+- Cultural moment: What people are thinking and feeling RIGHT NOW about this topic
+- Platform algorithm: What content format/emotion the algorithm is currently rewarding
+- Audience psychology: What specific desire, fear, or identity signal is activated
 
 NICHE: ${niche}
-CONTEXT: ${nicheContext}
+CONTENT TERRITORY: ${nicheContext}
+CURRENT CULTURAL DRIVERS: ${trendDrivers}
 
-Your trending ideas must be:
-- CURRENT: Based on real content patterns that are exploding right now (not 2020 ideas)
-- SPECIFIC: Each idea targets a precise pain point, desire, or cultural moment
-- STRATEGIC: Each uses a format the algorithm rewards (curiosity, controversy, usefulness, identity)
-- ACTIONABLE: A creator can execute this TODAY
+Your trend ideas must be:
+- CURRENT: Reflecting real conversations happening in this niche RIGHT NOW (not evergreen best practices)
+- CONTROVERSIAL ENOUGH: Takes a side, makes a point, or reveals something the audience didn't know
+- SPECIFIC: Targets a specific pain point or desire, not a broad topic
+- EXECUTABLE: A creator can make this TODAY, using only their expertise and a phone
 
-NEVER output generic ideas like "share your journey" or "tips for beginners". Those are dead ideas.`;
+NEVER output: "Share your journey", "Tips for beginners", "Motivation for the week", "Here's what I learned" (without specific substance)`;
 
-  const userPrompt = `Generate 8 trending content ideas for a ${niche} creator that would perform exceptionally well RIGHT NOW.
+  const userPrompt = `Generate 8 trending content ideas for a ${niche} creator that would perform exceptionally RIGHT NOW.
 
-For each idea, return a JSON object with:
-- "title": The exact content title/topic (specific, scroll-stopping, max 12 words)
-- "hook": The opening line a creator would use (the first sentence that stops someone scrolling, creates immediate tension or curiosity)
-- "angle": The unique content angle or format (e.g., "Debunk the myth that...", "Behind the scenes of...", "The math nobody shows you on...")
-- "whyItWorks": 2 sentences explaining the psychological/algorithmic reason this performs well right now
-- "trendScore": A number 1-100 representing how hot this trend is currently (80+ = very hot)
-- "platform": The primary platform where this would perform best ("Instagram" | "YouTube" | "Twitter" | "LinkedIn" | "All")
+For each idea, think about:
+1. What specific conversation is happening in ${niche} right now?
+2. What angle on that conversation would create the most engagement (agreement, disagreement, or "I never thought of it that way")?
+3. Which platform would the algorithm push this hardest on?
 
-Return ONLY a valid JSON array of 8 objects. No markdown, no explanation, just the JSON array.`;
+Return ONLY a valid JSON array of 8 objects:
+[
+  {
+    "title": "Scroll-stopping content title/topic — specific, max 12 words, creates curiosity or tension",
+    "hook": "The exact first sentence a creator would say or write — ready to use, creates immediate open loop or bold claim",
+    "angle": "The unique content angle: e.g., 'Debunks the widely-shared belief that X by showing Y' or 'Behind-the-scenes of what professionals actually do vs what they post'",
+    "whyItWorks": "2 sentences: the psychological reason this performs well RIGHT NOW — name the specific mechanism and cultural moment it taps into",
+    "trendScore": 85,
+    "platform": "Instagram"
+  }
+]
+
+No markdown, no explanation, just the JSON array.`;
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-5.2",
+      max_completion_tokens: 3500,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
-      temperature: 0.85,
-      max_tokens: 2500,
     });
 
     const raw = completion.choices[0]?.message?.content?.trim() ?? "[]";
@@ -84,7 +107,6 @@ Return ONLY a valid JSON array of 8 objects. No markdown, no explanation, just t
     if (req.trialMode) await consumeToolTrial(req.userId, "trends");
     res.json({ trends, niche });
   } catch (err) {
-    console.error("Trends generate error:", err);
     res.status(500).json({ error: "Failed to generate trending ideas" });
   }
 });
@@ -106,42 +128,43 @@ router.post("/content/analyze", requireAuth, requirePlanOrTrial("content_analyze
     ? Object.values(platforms).filter(Boolean).slice(0, 2).join("\n\n---\n\n").slice(0, 800)
     : "";
 
-  const systemPrompt = `You are a viral content analyst with deep expertise in social media psychology, platform algorithms, and content performance. You analyze content and explain exactly why it will (or won't) perform well.
+  const systemPrompt = `You are a viral content analyst who has studied the psychological and algorithmic patterns behind why specific content earns millions of views while nearly identical content on the same topic gets 47 likes. You don't give generic feedback — you provide surgical, specific analysis that explains EXACTLY why a piece of content will or won't perform.
 
-Your analysis is based on:
-- Real psychological triggers (what makes humans stop, engage, and share)
-- Platform algorithm signals (what each platform rewards)
-- Audience psychology for the specific niche
-- Content structure and hook effectiveness`;
+Your analysis is grounded in:
+- Specific psychological triggers: curiosity gap mechanics, identity activation, fear response, social proof dynamics
+- Platform algorithm signals: what each platform measures (save rate for Instagram, watch time for YouTube, retweet pattern for Twitter, dwell time for LinkedIn)
+- Hook science: the specific structural elements that make people read past line 1
+- Niche audience psychology: what this specific audience responds to vs. what they ignore`;
 
-  const userPrompt = `Analyze this content for performance potential:
+  const userPrompt = `Analyze this content for performance potential with ruthless specificity:
 
 IDEA: "${idea}"
 CONTENT TYPE: ${contentType}
 NICHE: ${niche}
 ${contentSample ? `\nSAMPLE CONTENT:\n${contentSample}` : ""}
 
-Provide a JSON object with:
-- "viralityScore": Overall virality potential (1-100, be realistic — most content scores 50-85, reserve 90+ for truly exceptional content)
-- "hookStrength": How strong the opening hook is (1-100)
-- "engagementPotential": Likely engagement rate relative to average (1-100)
-- "shareability": How likely people are to share this (1-100)
-- "emotionalTrigger": The primary emotion this content activates (1-2 sentences, specific)
-- "curiosityGap": How it creates or satisfies a curiosity gap (1-2 sentences, specific)
-- "targetAudienceReaction": How the target audience will react and why (1-2 sentences, specific)
-- "improvementTip": One specific way to make this content perform even better (1 sentence, actionable)
+Provide a precise analysis. Be realistic — most content scores 45-75. Reserve 85+ for content that uses a strong psychological trigger with specific proof. Reserve 90+ for content that would genuinely go viral.
 
-Return ONLY valid JSON. No markdown, no explanation.`;
+Return ONLY valid JSON (no markdown):
+{
+  "viralityScore": 72,
+  "hookStrength": 68,
+  "engagementPotential": 75,
+  "shareability": 60,
+  "emotionalTrigger": "Specific emotion activated and WHY — name the exact psychological mechanism (e.g., 'Creates status anxiety by implying the reader is unknowingly making a costly mistake that smarter people have already fixed')",
+  "curiosityGap": "Specific explanation of how it creates or satisfies curiosity — does it open a gap that forces reading? Or does it reveal something surprising? (e.g., 'Strong gap — readers know the topic but suspect they're missing something specific, which forces engagement to find out what')",
+  "targetAudienceReaction": "The exact emotional and behavioral response from the target audience — what they'll think, feel, and DO (e.g., 'Fitness enthusiasts who've hit plateaus will screenshot this and show their training partner — creating both saves and shares')",
+  "improvementTip": "One specific, high-impact change that would increase the virality score by 10+ points — be concrete (e.g., 'Change the hook from a generic claim to a specific number: instead of \"most people get this wrong\" use \"73% of people training for more than 1 year still make this mistake\"')"
+}`;
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-5.2",
+      max_completion_tokens: 800,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
-      temperature: 0.4,
-      max_tokens: 600,
     });
 
     const raw = completion.choices[0]?.message?.content?.trim() ?? "{}";
@@ -158,7 +181,6 @@ Return ONLY valid JSON. No markdown, no explanation.`;
     if (req.trialMode) await consumeToolTrial(req.userId, "content_analyze");
     res.json(analysis);
   } catch (err) {
-    console.error("Content analyze error:", err);
     res.status(500).json({ error: "Failed to analyze content" });
   }
 });

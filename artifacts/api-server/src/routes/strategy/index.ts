@@ -6,43 +6,74 @@ const router: IRouter = Router();
 
 const DAY_LABELS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+const nichePlatformWeights: Record<string, Record<string, string>> = {
+  Fitness: { primary: "Instagram", secondary: "YouTube Shorts", strong: "TikTok" },
+  Finance: { primary: "Twitter", secondary: "LinkedIn", strong: "YouTube" },
+  Tech: { primary: "Twitter", secondary: "LinkedIn", strong: "YouTube Shorts" },
+  Motivation: { primary: "Instagram", secondary: "Twitter", strong: "YouTube Shorts" },
+  Business: { primary: "LinkedIn", secondary: "Twitter", strong: "YouTube" },
+  Lifestyle: { primary: "Instagram", secondary: "YouTube Shorts", strong: "Twitter" },
+  General: { primary: "Instagram", secondary: "Twitter", strong: "LinkedIn" },
+};
+
+const nicheGoalContext: Record<string, string> = {
+  Fitness: "body transformation, training credibility, nutrition authority, performance metrics, mindset around discipline",
+  Finance: "wealth mindset shift, specific financial moves, investment clarity, money psychology, financial freedom proof",
+  Tech: "tool mastery, productivity leverage, automation wins, career growth signals, technical authority",
+  Motivation: "identity transformation, habit architecture, mindset frameworks, behavior change psychology, personal story",
+  Business: "revenue proof, system thinking, founder insights, marketing clarity, growth frameworks",
+  Lifestyle: "intentional design, experience specificity, freedom proof, aesthetic living, contrast with default life",
+  General: "value-first content, personal brand clarity, niche authority building, audience relationship deepening",
+};
+
 router.post("/strategy/generate", requireAuth, requirePlanOrTrial("strategy"), async (req: any, res): Promise<void> => {
   const { niche = "General", goal = "grow my audience and establish authority" } = req.body;
 
-  const systemPrompt = `You are a senior content strategist who creates 7-day execution plans for ${niche} creators. Your strategies are used by creators who have grown from 0 to 100K+ followers.
+  const platforms = nichePlatformWeights[niche] || nichePlatformWeights["General"];
+  const goalContext = nicheGoalContext[niche] || nicheGoalContext["General"];
 
-You understand:
-- The psychology of content sequencing (how to build momentum across a week)
-- Platform-specific best practices (what works on Instagram vs Twitter vs LinkedIn vs YouTube Shorts)
-- Content mix theory (balancing Educational / Story / Viral for optimal algorithm performance)
-- How to build a weekly narrative that makes the audience feel progress
+  const systemPrompt = `You are a senior content strategist who has helped creators grow from 0 to 100K+ followers across every major platform. You don't create content calendars — you create GROWTH ARCS: carefully sequenced weeks where each day's content builds momentum, changes audience perception, and steadily converts casual scrollers into loyal followers.
 
-STRATEGY PRINCIPLES:
-1. Monday: Start strong — high-value educational content that establishes authority
-2. Tuesday: Go personal — story or experience-based content builds connection
-3. Wednesday: Mid-week viral attempt — controversial or counterintuitive take
-4. Thursday: Practical value — step-by-step or framework content
-5. Friday: Engagement driver — question, poll, or community content
-6. Saturday: Repurpose/Insight — share a surprising stat, quote, or insight
-7. Sunday: Reflection/Motivation — sets up the next week, builds anticipation
+Your strategies are built on three principles:
+1. NARRATIVE COHERENCE: The 7 days tell a story. Monday's content plants a seed that Sunday harvests.
+2. ALGORITHM ALIGNMENT: Each day's format is chosen to exploit what the algorithm rewards on that specific day of the week (Tuesday and Thursday have highest professional content engagement; Wednesday and Friday drive the highest community interaction).
+3. TRUST ARCHITECTURE: Educational content builds credibility → Story content builds connection → Viral content builds reach → Engagement content builds community. These must be sequenced deliberately.
 
-The plan should feel like a STORY ARC across the week, not 7 disconnected posts.`;
+WEEKLY ARC BLUEPRINT:
+- Mon: Authority Anchor — establishes WHY this creator is worth following (expert insight or surprising truth)
+- Tue: Personal Bridge — story that makes audience emotionally invested in the creator's journey
+- Wed: Viral Grenade — the most controversial or counterintuitive thing in the niche this week
+- Thu: Practical Value — step-by-step framework that makes a subscriber feel immediately smarter
+- Fri: Community Ignition — engagement trigger (question, hot take, poll, or shared experience)
+- Sat: Proof Point — real result, transformation, or data point with behind-the-scenes context  
+- Sun: Vision Post — aspirational content that sets up next week and deepens audience identity alignment
+
+NICHE: ${niche}
+CONTENT CONTEXT: ${goalContext}
+PLATFORMS: Primary = ${platforms.primary}, Secondary = ${platforms.secondary}`;
 
   const userPrompt = `Create a 7-day content strategy for a ${niche} creator whose goal is: ${goal}
 
 The 7 days are: ${DAY_LABELS.join(", ")}
 
-For each day provide:
-- day: number (1-7)
-- dayLabel: the day name (Monday through Sunday)
-- platform: primary platform to post on (Instagram / YouTube Shorts / Twitter / LinkedIn)
-- contentType: Educational / Story / Viral
-- topic: the specific content topic (concrete, not vague)
-- angle: the unique angle or framing for this specific topic
-- hook: the exact suggested first line/hook for this piece of content
-- reasoning: why this content type and topic on this day (reference the weekly arc strategy)
+REQUIREMENTS:
+- All 7 topics must be THEMATICALLY CONNECTED — like chapters of the same book
+- Each day builds on the emotional or intellectual momentum of the previous day
+- Platform choices must reflect where ${niche} content ACTUALLY performs best
+- Every hook must be ready to copy-paste — not a description, the actual first line
 
-The week should feel cohesive — each day building on the momentum of the previous. The topics should relate to each other thematically while each being independently valuable.
+For each day provide:
+- "day": number (1-7)
+- "dayLabel": day name (Monday through Sunday)
+- "platform": best platform for this day's content type (Instagram / YouTube Shorts / Twitter / LinkedIn)
+- "contentType": Educational / Story / Viral / Engagement
+- "topic": the specific content topic (concrete and niche-specific, not vague)
+- "angle": the unique frame or perspective that makes this version of the topic fresh and unmissable
+- "hook": the EXACT first line/hook — ready to use, not a description (e.g., "The training mistake I made for 3 years that kept me the same size." — not "Start with a hook about a mistake")
+- "postingTime": ideal posting window (e.g., "7-9am" or "6-8pm")
+- "reasoning": why this specific content type, topic, and platform on this specific day in the weekly arc (reference narrative momentum)
+
+The week must feel like a complete journey that makes the audience want to follow the creator's next move.
 
 Return ONLY this exact JSON (no markdown, no code blocks):
 {
@@ -53,9 +84,10 @@ Return ONLY this exact JSON (no markdown, no code blocks):
       "platform": "LinkedIn",
       "contentType": "Educational",
       "topic": "specific topic here",
-      "angle": "specific angle here",
-      "hook": "exact hook line here",
-      "reasoning": "why this works on day 1 of the week"
+      "angle": "specific unique angle here",
+      "hook": "exact ready-to-use hook line here",
+      "postingTime": "7-9am",
+      "reasoning": "why this works specifically on Monday in the weekly arc"
     }
   ]
 }`;
@@ -63,7 +95,7 @@ Return ONLY this exact JSON (no markdown, no code blocks):
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-5.2",
-      max_completion_tokens: 4000,
+      max_completion_tokens: 5000,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
