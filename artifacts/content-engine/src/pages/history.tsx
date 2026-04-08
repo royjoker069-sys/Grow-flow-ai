@@ -7,7 +7,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Trash2, ExternalLink, Loader2, BarChart2, MessageSquare, Target } from "lucide-react";
+import { Trash2, Loader2, BarChart2, MessageSquare, Target, Clock, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -84,10 +84,10 @@ export default function History() {
       ) : historyData?.items.length === 0 ? (
         <div className="glass-panel rounded-2xl p-12 text-center flex flex-col items-center">
           <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
-            <History className="w-8 h-8 text-muted-foreground" />
+            <Clock className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-medium mb-2">No history yet</h3>
-          <p className="text-muted-foreground max-w-sm">Generate some content to see it appear here.</p>
+          <h3 className="text-lg font-medium mb-2 text-white">No history yet</h3>
+          <p className="text-white/50 max-w-sm text-sm">Generate some content to see it appear here.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

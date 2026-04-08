@@ -9,6 +9,7 @@ import {
   GetHistoryItemParams,
   DeleteHistoryItemParams,
   GenerateContentResponse,
+  GenerateVariationsResponse,
   GetContentHistoryResponse,
   GetHistoryItemResponse,
   DeleteHistoryItemResponse,
@@ -30,35 +31,58 @@ const requireAuth = (req: any, res: any, next: any) => {
 };
 
 async function generateContentWithAI(idea: string, contentType: string, tone: string) {
-  const systemPrompt = `You are an expert social media content creator. Generate platform-optimized content based on the user's idea.
-Content Type: ${contentType} (Educational = informative/teaches something, Story = narrative/personal, Viral = attention-grabbing/shareable)
-Tone: ${tone} (Casual = conversational/relaxed, Professional = formal/business-focused, Aggressive = bold/provocative/direct)
+  const systemPrompt = `You are a world-class social media strategist and copywriter who creates viral, platform-native content. You deeply understand each platform's algorithm, culture, and best practices.
 
-Always respond with valid JSON only, no markdown, no explanation. Follow the exact format requested.`;
+Content Type context:
+- Educational: teach something valuable, use numbered lists, clear takeaways
+- Story: narrative arc, personal experience, emotional resonance, vulnerability
+- Viral: controversy, counterintuitive insight, strong opinion, pattern interrupt
 
-  const userPrompt = `Create multi-platform content for this idea: "${idea}"
+Tone context:
+- Casual: conversational, relatable, use contractions, feel like a friend
+- Professional: authoritative, data-driven, polished, thought leadership
+- Aggressive: bold claims, punchy sentences, no fluff, call out the status quo
 
-Return ONLY this JSON structure (no markdown, no code blocks):
+Rules:
+- Every piece MUST have a scroll-stopping hook in the first line
+- Every piece MUST have a clear CTA (call to action)
+- Hashtags should mix niche (5), mid-range (5), and broad (5) tags
+- YouTube scripts use clear [INTRO] [MAIN] [CTA] section markers
+- Twitter threads tell a complete story across all tweets
+- LinkedIn posts use short paragraphs (1-2 sentences max per paragraph) with line breaks
+- Always respond with ONLY valid JSON, no markdown, no code blocks`;
+
+  const userPrompt = `Create high-converting, viral-optimized content for: "${idea}"
+
+Return ONLY this exact JSON (no markdown, no code blocks, no explanation):
 {
   "instagram": {
-    "caption": "engaging Instagram caption (150-300 chars, storytelling, hooks at start)",
-    "hashtags": "#hashtag1 #hashtag2 #hashtag3 (10-15 relevant hashtags)"
+    "hook": "First 1-2 sentence scroll-stopper. This alone makes people stop. Use curiosity, contrast, or a bold claim.",
+    "caption": "The main caption body (2-4 sentences). Expand on the hook. Tell the story or insight. No hashtags here.",
+    "cta": "Single clear call to action (save this post / drop a comment / tag someone who needs this / share with a friend)",
+    "hashtags": "#niche1 #niche2 #niche3 #niche4 #niche5 #mid1 #mid2 #mid3 #mid4 #mid5 #broad1 #broad2 #broad3 #broad4 #broad5"
   },
   "youtube": {
-    "hook": "powerful opening hook sentence for YouTube Shorts (max 15 words, must stop scroll)",
-    "script": "full 45-60 second YouTube Shorts script with clear structure and CTA at end"
+    "hook": "The exact words to say in the first 3 seconds. Ultra punchy. Max 12 words. Must create an open loop.",
+    "title": "YouTube Short title (under 60 chars, keyword-rich, curiosity-driven)",
+    "script": "[INTRO]\\nHook line + quick credibility or context (5 seconds)\\n\\n[MAIN CONTENT]\\nCore value delivery — teach, story, or insight (30-40 seconds). Use short punchy sentences. Natural spoken language.\\n\\n[CTA]\\nSpecific action to take + why right now (5-10 seconds)"
   },
   "twitter": {
     "tweets": [
-      "Tweet 1 of 5 - Opening hook that grabs attention",
-      "Tweet 2 of 5 - Main point or story development",
-      "Tweet 3 of 5 - Key insight or turning point",
-      "Tweet 4 of 5 - Supporting evidence or example",
-      "Tweet 5 of 5 - Powerful conclusion + CTA"
+      "Tweet 1: The hook. A bold statement, counterintuitive insight, or shocking stat. Max 240 chars. No thread label.",
+      "Tweet 2: Context or backstory. Set up the problem or situation.",
+      "Tweet 3: The turning point, key insight, or main lesson.",
+      "Tweet 4: Practical application or example. Make it real.",
+      "Tweet 5: Another supporting point or nuance.",
+      "Tweet 6: The takeaway — the single most important thing to remember.",
+      "Tweet 7: CTA tweet. Ask a question, invite a retweet, or tell them what to do next."
     ]
   },
   "linkedin": {
-    "post": "professional LinkedIn post (200-400 chars), starts with hook line, has proper paragraphs, ends with question or CTA"
+    "headline": "First line that stops the scroll. Bold statement, surprising stat, or strong opinion. No fluff.",
+    "post": "Second paragraph — expand on the headline with context or story.\\n\\nThird paragraph — the core insight or lesson learned.\\n\\nFourth paragraph — practical takeaway or how to apply this.\\n\\nFifth paragraph — what most people get wrong about this topic.",
+    "cta": "Closing question or action (What's your experience with this? / Save this for later / Share if this resonated)",
+    "hashtags": "#hashtag1 #hashtag2 #hashtag3 #hashtag4 #hashtag5"
   }
 }`;
 
@@ -125,7 +149,7 @@ router.post("/content/variations", requireAuth, async (req: any, res): Promise<v
 
   const { idea, contentType, tone } = parsed.data;
 
-  const variationPrompt = `Create a DIFFERENT variation of content for this idea: "${idea}". Make it distinctly different from what might have been generated before — different angle, different hook, different structure.`;
+  const variationPrompt = `Create a COMPLETELY DIFFERENT angle on this idea: "${idea}". Different hook style, different structure, different perspective. Surprise me.`;
 
   const content = await generateContentWithAI(variationPrompt, contentType, tone);
 

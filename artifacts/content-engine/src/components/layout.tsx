@@ -47,9 +47,11 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
+    <div className="min-h-screen text-foreground flex flex-col md:flex-row"
+      style={{ background: "radial-gradient(ellipse 100% 60% at 50% -10%, rgba(109,40,217,0.18) 0%, #06011a 55%, #020010 100%)" }}>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r border-border/50 glass-panel fixed inset-y-0 z-50">
+      <aside className="hidden md:flex flex-col w-64 border-r border-white/[0.06] fixed inset-y-0 z-50"
+        style={{ background: "rgba(10,4,28,0.85)", backdropFilter: "blur(24px)" }}>
         <div className="p-6 flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-purple-600 flex items-center justify-center glow-primary">
             <Sparkles className="w-4 h-4 text-white" />
@@ -87,7 +89,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile Header */}
-      <header className="md:hidden flex items-center justify-between p-4 glass-panel border-b border-border/50 sticky top-0 z-50">
+      <header className="md:hidden flex items-center justify-between p-4 border-b border-white/[0.06] sticky top-0 z-50"
+        style={{ background: "rgba(10,4,28,0.88)", backdropFilter: "blur(20px)" }}>
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-violet-600 to-purple-600 flex items-center justify-center">
             <Sparkles className="w-3 h-3 text-white" />
@@ -128,7 +131,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 glass-panel border-t border-border/50 flex justify-around p-2 z-50 pb-safe">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 border-t border-white/[0.06] flex justify-around p-2 z-50 pb-safe"
+        style={{ background: "rgba(10,4,28,0.92)", backdropFilter: "blur(20px)" }}>
         {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
           const isActive = location === path;
           return (

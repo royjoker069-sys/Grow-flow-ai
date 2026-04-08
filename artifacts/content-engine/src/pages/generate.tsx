@@ -4,12 +4,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useGenerateContent, useGenerateVariations } from "@workspace/api-client-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter } from "lucide-react";
+import {
+  Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter,
+  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp
+} from "lucide-react";
 import { SiInstagram, SiYoutube } from "react-icons/si";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,122 +21,369 @@ const formSchema = z.object({
   tone: z.enum(["Casual", "Professional", "Aggressive"])
 });
 
-type PlatformContentProps = {
-  platform: "instagram" | "youtube" | "twitter" | "linkedin";
-  content: any;
-  onRegenerate: () => void;
-  isRegenerating: boolean;
-};
+type Platform = "instagram" | "youtube" | "twitter" | "linkedin";
 
-function PlatformCard({ platform, content, onRegenerate, isRegenerating }: PlatformContentProps) {
-  const { toast } = useToast();
+interface CopyButtonProps {
+  text: string;
+  label?: string;
+  size?: "sm" | "xs";
+}
+
+function CopyButton({ text, label, size = "sm" }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
-
-  const getPlatformDetails = () => {
-    switch (platform) {
-      case "instagram": return { icon: SiInstagram, color: "text-pink-500", label: "Instagram" };
-      case "youtube": return { icon: SiYoutube, color: "text-red-500", label: "YouTube Shorts" };
-      case "twitter": return { icon: Twitter, color: "text-gray-100", label: "Twitter Thread" };
-      case "linkedin": return { icon: Linkedin, color: "text-blue-500", label: "LinkedIn" };
-    }
-  };
-
-  const { icon: Icon, color, label } = getPlatformDetails();
+  const { toast } = useToast();
 
   const handleCopy = () => {
-    let textToCopy = "";
-    if (platform === "instagram") {
-      textToCopy = `${content.caption}\n\n${content.hashtags}`;
-    } else if (platform === "youtube") {
-      textToCopy = `HOOK: ${content.hook}\n\nSCRIPT:\n${content.script}`;
-    } else if (platform === "twitter") {
-      textToCopy = content.tweets.join("\n\n");
-    } else if (platform === "linkedin") {
-      textToCopy = content.post;
-    }
-
-    navigator.clipboard.writeText(textToCopy);
+    navigator.clipboard.writeText(text);
     setCopied(true);
-    toast({ title: "Copied to clipboard" });
+    if (label) toast({ title: `${label} copied!` });
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
+    <button
+      onClick={handleCopy}
+      className={`inline-flex items-center gap-1 rounded-md transition-all duration-200 font-medium
+        ${size === "xs"
+          ? "px-2 py-0.5 text-[10px] gap-1"
+          : "px-2.5 py-1 text-xs gap-1.5"
+        }
+        ${copied
+          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+          : "bg-white/5 hover:bg-white/10 text-white/50 hover:text-white/80 border border-white/10 hover:border-white/20"
+        }`}
+    >
+      {copied
+        ? <><Check className={size === "xs" ? "w-2.5 h-2.5" : "w-3 h-3"} /> Copied</>
+        : <><Copy className={size === "xs" ? "w-2.5 h-2.5" : "w-3 h-3"} /> {label || "Copy"}</>
+      }
+    </button>
+  );
+}
+
+interface SectionProps {
+  label: string;
+  labelColor?: string;
+  content: string;
+  copyLabel?: string;
+  isCode?: boolean;
+  isHashtags?: boolean;
+  isTweet?: boolean;
+  tweetIndex?: number;
+  tweetTotal?: number;
+}
+
+function ContentSection({ label, labelColor = "text-white/40", content, copyLabel, isHashtags, isTweet, tweetIndex, tweetTotal }: SectionProps) {
+  return (
+    <div className="space-y-1.5 group/section">
+      <div className="flex items-center justify-between">
+        <span className={`text-[10px] font-bold uppercase tracking-widest ${labelColor}`}>
+          {isTweet ? (
+            <span className="flex items-center gap-1.5">
+              {label}
+              <span className="text-white/20 font-mono">{tweetIndex}/{tweetTotal}</span>
+            </span>
+          ) : label}
+        </span>
+        <CopyButton text={content} label={copyLabel || label} size="xs" />
+      </div>
+      <div className={`text-sm leading-relaxed whitespace-pre-wrap
+        ${isHashtags ? "text-violet-400/90 font-medium text-xs leading-loose" : "text-white/85"}
+      `}>
+        {content}
+      </div>
+    </div>
+  );
+}
+
+interface PlatformConfig {
+  icon: any;
+  label: string;
+  accentColor: string;
+  borderColor: string;
+  glowColor: string;
+  bgColor: string;
+  iconColor: string;
+}
+
+const PLATFORM_CONFIG: Record<Platform, PlatformConfig> = {
+  instagram: {
+    icon: SiInstagram,
+    label: "Instagram",
+    accentColor: "from-pink-500 via-rose-500 to-orange-400",
+    borderColor: "border-pink-500/20",
+    glowColor: "rgba(236,72,153,0.15)",
+    bgColor: "bg-pink-500/5",
+    iconColor: "text-pink-400",
+  },
+  youtube: {
+    icon: SiYoutube,
+    label: "YouTube Shorts",
+    accentColor: "from-red-500 to-red-600",
+    borderColor: "border-red-500/20",
+    glowColor: "rgba(239,68,68,0.15)",
+    bgColor: "bg-red-500/5",
+    iconColor: "text-red-400",
+  },
+  twitter: {
+    icon: Twitter,
+    label: "X / Twitter Thread",
+    accentColor: "from-slate-300 to-slate-400",
+    borderColor: "border-slate-500/20",
+    glowColor: "rgba(148,163,184,0.12)",
+    bgColor: "bg-slate-400/5",
+    iconColor: "text-slate-300",
+  },
+  linkedin: {
+    icon: Linkedin,
+    label: "LinkedIn",
+    accentColor: "from-blue-500 to-blue-600",
+    borderColor: "border-blue-500/20",
+    glowColor: "rgba(59,130,246,0.15)",
+    bgColor: "bg-blue-500/5",
+    iconColor: "text-blue-400",
+  },
+};
+
+interface PlatformCardProps {
+  platform: Platform;
+  content: any;
+  onRegenerate: () => void;
+  isRegenerating: boolean;
+  index: number;
+}
+
+function buildPlatformText(platform: Platform, content: any): string {
+  if (!content) return "";
+  switch (platform) {
+    case "instagram":
+      return [
+        content.hook && `HOOK:\n${content.hook}`,
+        content.caption && `\nCAPTION:\n${content.caption}`,
+        content.cta && `\nCTA:\n${content.cta}`,
+        content.hashtags && `\nHASHTAGS:\n${content.hashtags}`,
+      ].filter(Boolean).join("\n");
+    case "youtube":
+      return [
+        content.hook && `HOOK:\n${content.hook}`,
+        content.title && `\nTITLE:\n${content.title}`,
+        content.script && `\nSCRIPT:\n${content.script}`,
+      ].filter(Boolean).join("\n");
+    case "twitter":
+      return (content.tweets || []).map((t: string, i: number) => `[${i + 1}/${content.tweets.length}] ${t}`).join("\n\n");
+    case "linkedin":
+      return [
+        content.headline && `${content.headline}`,
+        content.post && `\n${content.post}`,
+        content.cta && `\n${content.cta}`,
+        content.hashtags && `\n${content.hashtags}`,
+      ].filter(Boolean).join("\n");
+    default:
+      return "";
+  }
+}
+
+function PlatformCard({ platform, content, onRegenerate, isRegenerating, index }: PlatformCardProps) {
+  const [expanded, setExpanded] = useState(true);
+  const config = PLATFORM_CONFIG[platform];
+  const Icon = config.icon;
+  const fullText = buildPlatformText(platform, content);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass-panel rounded-2xl overflow-hidden flex flex-col h-full relative group"
+      transition={{ delay: index * 0.08, duration: 0.4, ease: "easeOut" }}
+      className={`relative rounded-2xl border ${config.borderColor} overflow-hidden flex flex-col`}
+      style={{
+        background: `linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)`,
+        backdropFilter: "blur(20px)",
+        boxShadow: `0 0 40px 0 ${config.glowColor}, inset 0 1px 0 rgba(255,255,255,0.06)`,
+      }}
     >
       {isRegenerating && (
-        <div className="absolute inset-0 bg-background/50 backdrop-blur-sm z-10 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-20 flex items-center justify-center rounded-2xl">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="w-7 h-7 text-violet-400 animate-spin" />
+            <span className="text-xs text-white/60 font-medium">Regenerating...</span>
+          </div>
         </div>
       )}
-      
-      <div className="flex items-center justify-between p-4 border-b border-border/50 bg-white/5">
-        <div className="flex items-center gap-2">
-          <Icon className={`w-5 h-5 ${color}`} />
-          <span className="font-medium text-sm text-white/90">{label}</span>
+
+      <div className={`h-0.5 w-full bg-gradient-to-r ${config.accentColor} opacity-70`} />
+
+      <div className={`flex items-center justify-between px-5 py-3.5 ${config.bgColor} border-b border-white/5`}>
+        <div className="flex items-center gap-2.5">
+          <Icon className={`w-4 h-4 ${config.iconColor} flex-shrink-0`} />
+          <span className="font-semibold text-sm text-white/90 tracking-tight">{config.label}</span>
         </div>
-        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRegenerate} disabled={isRegenerating}>
-            <RefreshCw className="w-4 h-4 text-muted-foreground hover:text-white" />
-          </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopy}>
-            {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-muted-foreground hover:text-white" />}
-          </Button>
+        <div className="flex items-center gap-1">
+          <CopyButton text={fullText} label={config.label} />
+          <button
+            onClick={onRegenerate}
+            disabled={isRegenerating}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-white/5 hover:bg-white/10 text-white/50 hover:text-white/80 border border-white/10 hover:border-white/20 transition-all font-medium disabled:opacity-50"
+          >
+            <RefreshCw className="w-3 h-3" />
+            New
+          </button>
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="p-1.5 rounded-md text-white/30 hover:text-white/60 hover:bg-white/5 transition-all"
+          >
+            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
         </div>
       </div>
-      
-      <div className="p-5 flex-1 overflow-y-auto text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap font-sans">
-        {platform === "instagram" && (
-          <div className="space-y-4">
-            <p className="text-white/80">{content.caption}</p>
-            <p className="text-primary/80 text-xs">{content.hashtags}</p>
-          </div>
-        )}
-        
-        {platform === "youtube" && (
-          <div className="space-y-4">
-            <div className="bg-primary/10 border border-primary/20 p-3 rounded-lg">
-              <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1 block">Hook</span>
-              <p className="text-white/90 font-medium text-base">{content.hook}</p>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="px-5 py-4 space-y-4">
+              {platform === "instagram" && content && (
+                <>
+                  {content.hook && (
+                    <ContentSection label="Hook" labelColor="text-pink-400/60" content={content.hook} copyLabel="Hook" />
+                  )}
+                  {content.caption && (
+                    <ContentSection label="Caption" labelColor="text-white/40" content={content.caption} copyLabel="Caption" />
+                  )}
+                  {content.cta && (
+                    <ContentSection label="Call to Action" labelColor="text-orange-400/60" content={content.cta} copyLabel="CTA" />
+                  )}
+                  {content.hashtags && (
+                    <ContentSection label="Hashtags" labelColor="text-violet-400/60" content={content.hashtags} copyLabel="Hashtags" isHashtags />
+                  )}
+                </>
+              )}
+
+              {platform === "youtube" && content && (
+                <>
+                  {content.hook && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-red-400/60">Hook (First 3 Seconds)</span>
+                        <CopyButton text={content.hook} label="Hook" size="xs" />
+                      </div>
+                      <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-white font-semibold text-sm leading-relaxed">
+                        {content.hook}
+                      </div>
+                    </div>
+                  )}
+                  {content.title && (
+                    <ContentSection label="Suggested Title" labelColor="text-white/40" content={content.title} copyLabel="Title" />
+                  )}
+                  {content.script && (
+                    <ContentSection label="Full Script" labelColor="text-white/40" content={content.script} copyLabel="Script" />
+                  )}
+                </>
+              )}
+
+              {platform === "twitter" && content?.tweets && (
+                <div className="space-y-3">
+                  {content.tweets.map((tweet: string, i: number) => (
+                    <div
+                      key={i}
+                      className="rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3 space-y-2"
+                    >
+                      <ContentSection
+                        label="Tweet"
+                        content={tweet}
+                        copyLabel={`Tweet ${i + 1}`}
+                        isTweet
+                        tweetIndex={i + 1}
+                        tweetTotal={content.tweets.length}
+                      />
+                      <div className="flex items-center justify-between pt-0.5">
+                        <span className={`text-[10px] font-mono ${tweet.length > 240 ? "text-red-400" : "text-white/20"}`}>
+                          {tweet.length}/280
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {platform === "linkedin" && content && (
+                <>
+                  {content.headline && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-blue-400/60">Opening Hook</span>
+                        <CopyButton text={content.headline} label="Headline" size="xs" />
+                      </div>
+                      <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl px-4 py-3 text-white font-semibold text-sm leading-relaxed">
+                        {content.headline}
+                      </div>
+                    </div>
+                  )}
+                  {content.post && (
+                    <ContentSection label="Post Body" labelColor="text-white/40" content={content.post} copyLabel="Post Body" />
+                  )}
+                  {content.cta && (
+                    <ContentSection label="Call to Action" labelColor="text-blue-400/60" content={content.cta} copyLabel="CTA" />
+                  )}
+                  {content.hashtags && (
+                    <ContentSection label="Hashtags" labelColor="text-violet-400/60" content={content.hashtags} copyLabel="Hashtags" isHashtags />
+                  )}
+                </>
+              )}
             </div>
-            <div>
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">Script</span>
-              <p className="text-white/80">{content.script}</p>
-            </div>
-          </div>
+          </motion.div>
         )}
-        
-        {platform === "twitter" && (
-          <div className="space-y-4">
-            {content.tweets.map((tweet: string, i: number) => (
-              <div key={i} className="pb-4 border-b border-border/30 last:border-0 last:pb-0">
-                <span className="text-xs text-primary/70 font-mono mb-1 block">{i + 1}/{content.tweets.length}</span>
-                <p className="text-white/80">{tweet}</p>
-              </div>
-            ))}
-          </div>
-        )}
-        
-        {platform === "linkedin" && (
-          <p className="text-white/80">{content.post}</p>
-        )}
-      </div>
+      </AnimatePresence>
     </motion.div>
   );
+}
+
+function buildAllPlatformsText(data: any): string {
+  if (!data?.content) return "";
+  const { idea, contentType, tone, content } = data;
+  const lines: string[] = [
+    `CONTENT CAMPAIGN`,
+    `================`,
+    `Idea: ${idea}`,
+    `Type: ${contentType} | Tone: ${tone}`,
+    ``,
+    ``,
+    `INSTAGRAM`,
+    `---------`,
+    buildPlatformText("instagram", content.instagram),
+    ``,
+    ``,
+    `YOUTUBE SHORTS`,
+    `--------------`,
+    buildPlatformText("youtube", content.youtube),
+    ``,
+    ``,
+    `X / TWITTER THREAD`,
+    `------------------`,
+    buildPlatformText("twitter", content.twitter),
+    ``,
+    ``,
+    `LINKEDIN`,
+    `--------`,
+    buildPlatformText("linkedin", content.linkedin),
+  ];
+  return lines.join("\n");
 }
 
 export default function Generate() {
   const [generatedContent, setGeneratedContent] = useState<any>(null);
   const [regeneratingPlatform, setRegeneratingPlatform] = useState<string | null>(null);
+  const [copiedAll, setCopiedAll] = useState(false);
   const { toast } = useToast();
 
   const generateMutation = useGenerateContent({
     mutation: {
       onSuccess: (data) => setGeneratedContent(data),
-      onError: () => toast({ variant: "destructive", title: "Failed to generate content" })
+      onError: () => toast({ variant: "destructive", title: "Generation failed", description: "Please try again." })
     }
   });
 
@@ -145,7 +394,7 @@ export default function Generate() {
         setRegeneratingPlatform(null);
       },
       onError: () => {
-        toast({ variant: "destructive", title: "Failed to regenerate" });
+        toast({ variant: "destructive", title: "Regeneration failed" });
         setRegeneratingPlatform(null);
       }
     }
@@ -164,7 +413,7 @@ export default function Generate() {
     generateMutation.mutate({ data: values });
   }
 
-  function handleRegenerate(platform: any) {
+  function handleRegenerate(platform: Platform) {
     if (!generatedContent) return;
     setRegeneratingPlatform(platform);
     variationMutation.mutate({
@@ -177,90 +426,128 @@ export default function Generate() {
     });
   }
 
+  function handleCopyAll() {
+    const text = buildAllPlatformsText(generatedContent);
+    navigator.clipboard.writeText(text);
+    setCopiedAll(true);
+    toast({ title: "All content copied to clipboard!" });
+    setTimeout(() => setCopiedAll(false), 2500);
+  }
+
+  function handleDownload() {
+    const text = buildAllPlatformsText(generatedContent);
+    const idea = generatedContent?.idea ?? "content";
+    const slug = idea.slice(0, 30).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `content-campaign-${slug}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Downloaded!" });
+  }
+
+  const isLoading = generateMutation.isPending;
+  const platforms: Platform[] = ["instagram", "youtube", "twitter", "linkedin"];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-16">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Generate Content</h1>
-        <p className="text-muted-foreground">Turn one idea into a complete multi-platform campaign.</p>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">Generate Content</h1>
+        <p className="text-white/50 text-sm">One idea → four platforms, fully optimized.</p>
       </div>
 
-      <div className="glass-panel p-6 rounded-2xl border border-border/50">
+      <div
+        className="rounded-2xl border border-white/8 p-5 md:p-6"
+        style={{
+          background: "linear-gradient(135deg, rgba(124,58,237,0.08) 0%, rgba(255,255,255,0.03) 100%)",
+          backdropFilter: "blur(20px)",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+        }}
+      >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
             <FormField
               control={form.control}
               name="idea"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-white/80">What's your idea?</FormLabel>
+                  <FormLabel className="text-white/70 text-sm font-medium">Your idea or topic</FormLabel>
                   <FormControl>
-                    <Textarea 
-                      placeholder="e.g. 5 ways AI is changing frontend development..." 
-                      className="resize-none h-24 bg-black/20 border-white/10 focus-visible:ring-primary"
-                      {...field} 
+                    <Textarea
+                      placeholder="e.g. 5 ways AI is replacing junior developers — and what to do about it..."
+                      className="resize-none h-[88px] bg-black/20 border-white/10 focus-visible:ring-violet-500/40 focus-visible:border-violet-500/40 text-white placeholder:text-white/25 text-sm rounded-xl"
+                      {...field}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-red-400 text-xs" />
                 </FormItem>
               )}
             />
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="contentType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-white/80">Content Type</FormLabel>
+                    <FormLabel className="text-white/70 text-sm font-medium">Content Style</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-black/20 border-white/10">
-                          <SelectValue placeholder="Select type" />
+                        <SelectTrigger className="bg-black/20 border-white/10 text-white focus:ring-violet-500/40 rounded-xl">
+                          <SelectValue placeholder="Select style" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Educational">Educational</SelectItem>
-                        <SelectItem value="Story">Story / Personal</SelectItem>
-                        <SelectItem value="Viral">Viral / Controversial</SelectItem>
+                      <SelectContent className="bg-[#0f0a1e] border-white/10">
+                        <SelectItem value="Educational" className="text-white/80 focus:text-white focus:bg-violet-600/20">
+                          <span className="flex items-center gap-2"><Zap className="w-3.5 h-3.5 text-violet-400" /> Educational</span>
+                        </SelectItem>
+                        <SelectItem value="Story" className="text-white/80 focus:text-white focus:bg-violet-600/20">
+                          <span className="flex items-center gap-2"><MessageCircle className="w-3.5 h-3.5 text-blue-400" /> Story / Personal</span>
+                        </SelectItem>
+                        <SelectItem value="Viral" className="text-white/80 focus:text-white focus:bg-violet-600/20">
+                          <span className="flex items-center gap-2"><Film className="w-3.5 h-3.5 text-pink-400" /> Viral / Controversial</span>
+                        </SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs" />
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={form.control}
                 name="tone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-white/80">Tone of Voice</FormLabel>
+                    <FormLabel className="text-white/70 text-sm font-medium">Tone of Voice</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-black/20 border-white/10">
+                        <SelectTrigger className="bg-black/20 border-white/10 text-white focus:ring-violet-500/40 rounded-xl">
                           <SelectValue placeholder="Select tone" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Casual">Casual & Approachable</SelectItem>
-                        <SelectItem value="Professional">Professional & Authoritative</SelectItem>
-                        <SelectItem value="Aggressive">Punchy & Aggressive</SelectItem>
+                      <SelectContent className="bg-[#0f0a1e] border-white/10">
+                        <SelectItem value="Casual" className="text-white/80 focus:text-white focus:bg-violet-600/20">Casual & Approachable</SelectItem>
+                        <SelectItem value="Professional" className="text-white/80 focus:text-white focus:bg-violet-600/20">Professional & Authoritative</SelectItem>
+                        <SelectItem value="Aggressive" className="text-white/80 focus:text-white focus:bg-violet-600/20">Punchy & Aggressive</SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs" />
                   </FormItem>
                 )}
               />
             </div>
 
-            <div className="pt-2 flex justify-end">
-              <Button 
-                type="submit" 
-                size="lg" 
-                className="bg-primary hover:bg-primary/90 text-white glow-primary px-8"
-                disabled={generateMutation.isPending}
+            <div className="pt-1 flex justify-end">
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isLoading}
+                className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
               >
-                {generateMutation.isPending ? (
+                {isLoading ? (
                   <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
                 ) : (
                   <><Sparkles className="w-4 h-4 mr-2" /> Generate Campaign</>
@@ -272,45 +559,87 @@ export default function Generate() {
       </div>
 
       <AnimatePresence mode="wait">
-        {generateMutation.isPending && !generatedContent && (
-          <motion.div 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
+        {isLoading && !generatedContent && (
+          <motion.div
+            key="skeleton"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+            className="grid grid-cols-1 lg:grid-cols-2 gap-5"
           >
-            {[1,2,3,4].map(i => (
-              <div key={i} className="glass-panel h-64 rounded-2xl p-4 flex flex-col space-y-4 relative overflow-hidden">
-                <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-6 h-6 rounded-md bg-white/5" />
-                  <div className="h-4 w-24 bg-white/5 rounded" />
+            {platforms.map((p, i) => {
+              const config = PLATFORM_CONFIG[p];
+              return (
+                <div
+                  key={p}
+                  className="rounded-2xl border border-white/6 overflow-hidden"
+                  style={{ background: "rgba(255,255,255,0.02)" }}
+                >
+                  <div className={`h-0.5 bg-gradient-to-r ${config.accentColor} opacity-40`} />
+                  <div className={`flex items-center gap-2.5 px-5 py-3.5 ${config.bgColor} border-b border-white/5`}>
+                    <div className="w-4 h-4 rounded bg-white/10 animate-pulse" />
+                    <div className="h-3.5 w-24 rounded bg-white/8 animate-pulse" />
+                  </div>
+                  <div className="px-5 py-5 space-y-4">
+                    {[100, 80, 60, 90].map((w, j) => (
+                      <div key={j} className={`h-3 w-[${w}%] rounded bg-white/5 animate-pulse`} style={{ width: `${w}%`, animationDelay: `${j * 0.15}s` }} />
+                    ))}
+                  </div>
                 </div>
-                <div className="space-y-2 flex-1">
-                  <div className="h-4 w-full bg-white/5 rounded" />
-                  <div className="h-4 w-5/6 bg-white/5 rounded" />
-                  <div className="h-4 w-4/6 bg-white/5 rounded" />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </motion.div>
         )}
 
-        {generatedContent && !generateMutation.isPending && (
-          <motion.div 
-            initial={{ opacity: 0 }} 
+        {generatedContent && !isLoading && (
+          <motion.div
+            key="content"
+            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12"
+            className="space-y-5"
           >
-            {(["twitter", "linkedin", "instagram", "youtube"] as const).map((platform) => (
-              <PlatformCard 
-                key={platform}
-                platform={platform} 
-                content={generatedContent.content[platform]} 
-                onRegenerate={() => handleRegenerate(platform)}
-                isRegenerating={regeneratingPlatform === platform}
-              />
-            ))}
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 px-4 py-3"
+              style={{ background: "rgba(124,58,237,0.06)", backdropFilter: "blur(12px)" }}
+            >
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs text-white/60 font-medium">Campaign ready</span>
+                <span className="text-xs text-white/30 hidden sm:block">·</span>
+                <span className="text-xs text-white/35 hidden sm:block truncate max-w-[180px]">"{generatedContent.idea}"</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleCopyAll}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-all duration-200
+                    ${copiedAll
+                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                      : "bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border-white/10 hover:border-white/20"
+                    }`}
+                >
+                  {copiedAll ? <><Check className="w-3 h-3" /> All Copied!</> : <><Copy className="w-3 h-3" /> Copy All</>}
+                </button>
+                <button
+                  onClick={handleDownload}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/10 hover:border-white/20 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all duration-200"
+                >
+                  <Download className="w-3 h-3" /> Download .txt
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {platforms.map((platform, i) => (
+                <PlatformCard
+                  key={platform}
+                  platform={platform}
+                  content={generatedContent.content?.[platform]}
+                  onRegenerate={() => handleRegenerate(platform)}
+                  isRegenerating={regeneratingPlatform === platform}
+                  index={i}
+                />
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
