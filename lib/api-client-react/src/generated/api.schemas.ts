@@ -165,3 +165,20 @@ export type GetContentHistoryParams = {
 export type DeleteHistoryItem200 = {
   success: boolean;
 };
+
+export interface ImproveCompetitorContentBody {
+  competitorContent: string;
+}
+
+export type ImproveCompetitorContentMonetization = {
+  ctaIdeas: string[];
+  affiliateSuggestions: string[];
+  howToEarn: string[];
+};
+
+export interface ImproveCompetitorContentResult {
+  improvedVersion: string;
+  strongerHook: string;
+  newAngle: string;
+  monetization: ImproveCompetitorContentMonetization;
+}

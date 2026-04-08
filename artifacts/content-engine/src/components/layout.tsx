@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Sparkles,
   TrendingUp,
+  Swords,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -40,6 +41,7 @@ const NAV_GROUPS = [
       { path: "/ideas", label: "Idea Generator", icon: Lightbulb },
       { path: "/trends", label: "Trend Engine", icon: TrendingUp },
       { path: "/hooks", label: "Viral Hooks", icon: MessageSquareQuote },
+      { path: "/improve", label: "Improve Competitor", icon: Swords },
     ],
   },
   {

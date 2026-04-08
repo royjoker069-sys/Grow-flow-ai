@@ -188,6 +188,25 @@ export const GenerateHooksResponse = zod.object({
 });
 
 /**
+ * Improve competitor content and get monetization suggestions
+ * @summary Improve competitor content
+ */
+export const ImproveCompetitorContentBody = zod.object({
+  competitorContent: zod.string().min(50).describe("The competitor content to improve"),
+});
+
+export const ImproveCompetitorContentResponse = zod.object({
+  improvedVersion: zod.string(),
+  strongerHook: zod.string(),
+  newAngle: zod.string(),
+  monetization: zod.object({
+    ctaIdeas: zod.array(zod.string()),
+    affiliateSuggestions: zod.array(zod.string()),
+    howToEarn: zod.array(zod.string()),
+  }),
+});
+
+/**
  * @summary Get content generation stats for the user
  */
 export const GetContentStatsResponse = zod.object({

@@ -28,6 +28,8 @@ import type {
   HealthStatus,
   HistoryItem,
   HistoryResponse,
+  ImproveCompetitorContentBody,
+  ImproveCompetitorContentResult,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -719,3 +721,90 @@ export function useGetContentStats<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Improve competitor content and get monetization suggestions
+ * @summary Improve competitor content
+ */
+export const getImproveCompetitorContentUrl = () => {
+  return `/api/improve-competitor`;
+};
+
+export const improveCompetitorContent = async (
+  improveCompetitorContentBody: ImproveCompetitorContentBody,
+  options?: RequestInit,
+): Promise<ImproveCompetitorContentResult> => {
+  return customFetch<ImproveCompetitorContentResult>(getImproveCompetitorContentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(improveCompetitorContentBody),
+  });
+};
+
+export const getImproveCompetitorContentMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof improveCompetitorContent>>,
+    TError,
+    { data: BodyType<ImproveCompetitorContentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof improveCompetitorContent>>,
+  TError,
+  { data: BodyType<ImproveCompetitorContentBody> },
+  TContext
+> => {
+  const mutationKey = ["improveCompetitorContent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof improveCompetitorContent>>,
+    { data: BodyType<ImproveCompetitorContentBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return improveCompetitorContent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImproveCompetitorContentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof improveCompetitorContent>>
+>;
+export type ImproveCompetitorContentMutationBody = BodyType<ImproveCompetitorContentBody>;
+export type ImproveCompetitorContentMutationError = ErrorType<void>;
+
+/**
+ * @summary Improve competitor content
+ */
+export const useImproveCompetitorContent = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof improveCompetitorContent>>,
+    TError,
+    { data: BodyType<ImproveCompetitorContentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof improveCompetitorContent>>,
+  TError,
+  { data: BodyType<ImproveCompetitorContentBody> },
+  TContext
+> => {
+  return useMutation(getImproveCompetitorContentMutationOptions(options));
+};
