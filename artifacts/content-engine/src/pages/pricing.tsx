@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { BuyMeCoffeeModal } from "@/components/BuyMeCoffeeModal";
+import { FoundersBanner } from "@/components/FoundersBanner";
 import { useToast } from "@/hooks/use-toast";
 import {
   Check, X, Zap, Infinity as InfinityIcon, Star, ArrowLeft,
@@ -134,6 +135,7 @@ export default function PricingPage() {
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 py-10 pb-24">
+        <FoundersBanner />
 
         {/* Back + Header */}
         <div className="mb-10">
@@ -303,7 +305,13 @@ export default function PricingPage() {
             </div>
 
             <div className="mb-6 mt-2">
-              <p className="text-xs font-semibold tracking-widest uppercase text-purple-300 mb-2">Infinity</p>
+              <div className="flex items-center gap-2 mb-2">
+                <p className="text-xs font-semibold tracking-widest uppercase text-purple-300">Infinity</p>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 rounded-full px-2 py-0.5">
+                  <Sparkles className="w-2.5 h-2.5" />
+                  Early Access
+                </span>
+              </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-4xl font-black bg-gradient-to-r from-violet-300 to-pink-300 bg-clip-text text-transparent">
                   ₹{infinityPrice}
@@ -350,6 +358,7 @@ export default function PricingPage() {
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             <p className="text-center text-white/35 text-xs mt-2.5">7-day free trial · Cancel anytime</p>
+            <p className="text-center text-violet-400/60 text-[11px] mt-1">Limited early access pricing</p>
           </motion.div>
         </div>
 

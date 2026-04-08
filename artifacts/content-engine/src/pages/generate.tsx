@@ -7,11 +7,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter,
   Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown, Heart,
-  TrendingUp, Users, BarChart2, Activity, Brain, Flame
+  TrendingUp, Users, BarChart2, Activity, Brain, Flame, Lock
 } from "lucide-react";
 import { SiInstagram, SiYoutube } from "react-icons/si";
 import { motion, AnimatePresence } from "framer-motion";
@@ -904,7 +905,7 @@ export default function Generate() {
                 ] as const).map(({ id, label, desc, icon }) => {
                   const isProUser = sub?.planType === "pro" && sub?.plan === "active";
                   const isOn = id === "viral" ? viralMode : id === "multi" ? multiVariation : false;
-                  return (
+                  const btn = (
                     <button
                       key={id}
                       type="button"
@@ -918,7 +919,7 @@ export default function Generate() {
                           if (id === "multi") setMultiVariation(v => !v);
                         }
                       }}
-                      className={`relative text-left p-3 rounded-xl border transition-all duration-200 group
+                      className={`relative text-left p-3 rounded-xl border transition-all duration-200 group w-full
                         ${isProUser && isOn
                           ? "border-violet-500/40 bg-violet-500/10"
                           : "border-white/6 hover:border-violet-500/20 hover:bg-violet-500/5"
@@ -928,7 +929,7 @@ export default function Generate() {
                       <div className="flex items-start justify-between mb-1">
                         <span className="text-base">{icon}</span>
                         {!isProUser ? (
-                          <Hash className="w-3 h-3 text-violet-500/50" />
+                          <Lock className="w-3 h-3 text-violet-500/60" />
                         ) : isOn ? (
                           <div className="w-3.5 h-3.5 rounded-full bg-violet-500 border border-violet-400" />
                         ) : (
@@ -937,13 +938,22 @@ export default function Generate() {
                       </div>
                       <div className="text-xs font-semibold text-white/70">{label}</div>
                       <div className="text-[10px] text-white/30 mt-0.5">{desc}</div>
-                      {!isProUser && (
-                        <div className="absolute inset-0 rounded-xl flex items-end justify-center pb-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span className="text-[10px] text-violet-400 font-semibold bg-[#0d0722]/90 px-2 py-0.5 rounded-full">Pro only →</span>
-                        </div>
-                      )}
                     </button>
                   );
+                  if (!isProUser) {
+                    return (
+                      <Tooltip key={id}>
+                        <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                        <TooltipContent
+                          side="top"
+                          className="bg-[#1a0d3d] border border-violet-500/30 text-violet-200 text-xs px-2.5 py-1.5"
+                        >
+                          Available in Infinity Plan
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  }
+                  return btn;
                 })}
               </div>
             </div>

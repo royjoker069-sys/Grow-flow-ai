@@ -34,8 +34,15 @@ const REASONS = {
   limit: { title: "Free limit reached", subtitle: "You've used your 3 free generations. Upgrade to keep creating." },
   expired: { title: "Trial expired", subtitle: "Your trial has ended. Subscribe to continue." },
   blocked: { title: "Access blocked", subtitle: "Your account access is restricted. Please resubscribe." },
-  pro_feature: { title: "Infinity feature", subtitle: "This feature is exclusive to the Infinity plan." },
+  pro_feature: { title: "Unlock Infinity Plan", subtitle: "This feature is exclusive to the Infinity plan. Upgrade to unlock it and much more." },
 };
+
+const INFINITY_BENEFITS = [
+  { icon: "⚡", label: "Viral Mode", desc: "Max-engagement hooks that drive shares" },
+  { icon: "🔀", label: "Multi-variation outputs", desc: "3 versions per generation to find your winner" },
+  { icon: "🎣", label: "Hook Generator", desc: "AI-crafted hooks optimized per platform" },
+  { icon: "📅", label: "Content Calendar", desc: "Plan your entire content week in one place" },
+];
 
 const STARTER_HIGHLIGHTS = [
   "50 content generations per month",
@@ -61,6 +68,9 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
   const [selectedPlan, setSelectedPlan] = useState<"starter" | "pro">(
     reason === "pro_feature" ? "pro" : targetPlan
   );
+  const [purchasedPlan, setPurchasedPlan] = useState<"starter" | "pro">(
+    reason === "pro_feature" ? "pro" : targetPlan
+  );
   const createSub = useCreateSubscription();
   const verifySub = useVerifySubscription();
   const { toast } = useToast();
@@ -68,14 +78,15 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
   const [, setLocation] = useLocation();
 
   const { title, subtitle } = REASONS[reason];
-  const effectiveTitle = reason === "pro_feature" && featureName ? `Unlock ${featureName}` : title;
+  const effectiveTitle = reason === "pro_feature" ? "Unlock Infinity Plan" : title;
   const effectiveSubtitle = reason === "pro_feature" && featureName
-    ? `${featureName} is an Infinity-exclusive feature. Upgrade to unlock it and more.`
+    ? `${featureName} is exclusive to Infinity. Upgrade to unlock it and all premium features.`
     : subtitle;
 
   const highlights = selectedPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS;
   const price = selectedPlan === "pro" ? "₹399" : "₹249";
   const planLabel = selectedPlan === "pro" ? "Infinity" : "Creator";
+  const purchasedPlanLabel = purchasedPlan === "pro" ? "Infinity" : "Creator";
 
   const handleClose = () => {
     if (paymentState === "pending") return;
@@ -83,7 +94,11 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
     onClose();
   };
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (forcePlan?: "starter" | "pro") => {
+    const plan = forcePlan ?? selectedPlan;
+    const planLabelForCheckout = plan === "pro" ? "Infinity" : "Creator";
+    const priceForCheckout = plan === "pro" ? "₹399" : "₹249";
+    setPurchasedPlan(plan);
     setPaymentState("pending");
     try {
       const loaded = await loadRazorpay();
@@ -93,13 +108,13 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
         return;
       }
 
-      const data = await createSub.mutateAsync({ planType: selectedPlan });
+      const data = await createSub.mutateAsync({ planType: plan });
 
       const options = {
         key: data.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
         subscription_id: data.subscriptionId,
         name: "GrowFlow AI",
-        description: `${planLabel} plan · ${price}/month`,
+        description: `${planLabelForCheckout} plan · ${priceForCheckout}/month`,
         theme: { color: "#7c3aed" },
         prefill: {},
         handler: async (response: any) => {
@@ -108,7 +123,7 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_subscription_id: response.razorpay_subscription_id,
               razorpay_signature: response.razorpay_signature,
-              planType: selectedPlan,
+              planType: plan,
             });
             queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
             setPaymentState("success");
@@ -183,15 +198,15 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
                       transition={{ delay: 0.2 }}
                     >
                       <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-violet-300 bg-violet-500/10 border border-violet-500/20 rounded-full px-3 py-1 mb-3">
-                        <Sparkles className="w-3 h-3" /> {planLabel} plan activated
+                        <Sparkles className="w-3 h-3" /> {purchasedPlanLabel} plan activated
                       </div>
                       <h2 className="text-2xl font-bold text-white mb-2">You're all set! 🎉</h2>
                       <p className="text-white/50 text-sm leading-relaxed mb-5 max-w-xs mx-auto">
-                        Your {planLabel} plan is now active. Start turning ideas into content across all 4 platforms.
+                        Your {purchasedPlanLabel} plan is now active. Start turning ideas into content across all 4 platforms.
                       </p>
 
                       <ul className="space-y-1.5 text-left mb-6 max-w-xs mx-auto">
-                        {(selectedPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS).slice(0, 3).map(h => (
+                        {(purchasedPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS).slice(0, 3).map(h => (
                           <li key={h} className="flex items-center gap-2 text-xs text-white/60">
                             <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                             {h}
@@ -241,12 +256,75 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
                       Maybe later
                     </button>
                   </motion.div>
+                ) : reason === "pro_feature" ? (
+                  <motion.div key="pro_feature" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/25 flex items-center justify-center">
+                          <Lock className="w-4 h-4 text-violet-400" />
+                        </div>
+                        <div>
+                          <h2 className="font-bold text-white text-base leading-tight">{effectiveTitle}</h2>
+                          <p className="text-white/50 text-xs mt-0.5">{effectiveSubtitle}</p>
+                        </div>
+                      </div>
+                      <button onClick={handleClose} className="text-white/30 hover:text-white/60 transition-colors p-1">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] p-4 mb-5">
+                      <p className="text-[10px] font-semibold text-violet-400 uppercase tracking-widest mb-3">
+                        What you unlock
+                      </p>
+                      <ul className="space-y-2.5">
+                        {INFINITY_BENEFITS.map((b) => (
+                          <li key={b.label} className="flex items-start gap-2.5">
+                            <span className="text-sm shrink-0 mt-0.5">{b.icon}</span>
+                            <div>
+                              <span className="text-xs font-semibold text-white/85">{b.label}</span>
+                              <span className="text-xs text-white/40 ml-1.5">{b.desc}</span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="flex items-center justify-between mb-4 px-1">
+                      <div>
+                        <span className="text-2xl font-bold text-white">₹399</span>
+                        <span className="text-white/40 text-xs ml-1">/month</span>
+                      </div>
+                      <span className="text-[10px] text-violet-300 bg-violet-500/10 border border-violet-500/20 rounded-full px-2.5 py-1 font-semibold">
+                        7-day free trial
+                      </span>
+                    </div>
+
+                    <Button
+                      className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40 mb-2"
+                      onClick={() => handleCheckout("pro")}
+                      disabled={paymentState === "pending"}
+                    >
+                      {paymentState === "pending" ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Opening checkout...</>
+                      ) : (
+                        <><Zap className="w-4 h-4 mr-2" /> Upgrade Now</>
+                      )}
+                    </Button>
+
+                    <button
+                      onClick={handleClose}
+                      className="w-full text-center text-xs text-white/30 hover:text-white/50 transition-colors py-1"
+                    >
+                      Maybe Later
+                    </button>
+                  </motion.div>
                 ) : (
                   <motion.div key="checkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                     <div className="flex items-start justify-between mb-5">
                       <div className="flex items-center gap-2.5">
                         <div className="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/25 flex items-center justify-center">
-                          {reason === "pro_feature" ? <Lock className="w-4 h-4 text-violet-400" /> : <Crown className="w-4 h-4 text-violet-400" />}
+                          <Crown className="w-4 h-4 text-violet-400" />
                         </div>
                         <div>
                           <h2 className="font-bold text-white text-base leading-tight">{effectiveTitle}</h2>
