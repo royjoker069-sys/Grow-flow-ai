@@ -4,6 +4,7 @@ import { eq, count, gte, and } from "drizzle-orm";
 import { db, usersTable, contentGenerationsTable } from "@workspace/db";
 import crypto from "crypto";
 import { FREE_TRIALS_PER_TOOL, isPaidOrTrial, consumeToolTrial } from "../../middlewares/planMiddleware";
+import { ensureReferralCode, grantReferralReward } from "../referral";
 
 const router: IRouter = Router();
 
@@ -27,6 +28,10 @@ async function getOrCreateUser(userId: string, email?: string) {
   let [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
     [user] = await db.insert(usersTable).values({ id: userId, email: email ?? null }).returning();
+  }
+  if (!user.referralCode) {
+    await ensureReferralCode(userId);
+    [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   }
   return user;
 }
@@ -260,6 +265,8 @@ router.post("/subscription/verify", requireAuth, async (req: any, res): Promise<
     .set({ subscriptionStatus: "trial", planType: effectivePlan })
     .where(eq(usersTable.id, req.userId));
 
+  grantReferralReward(req.userId).catch(err => console.error("grantReferralReward error:", err));
+
   res.json({
     success: true,
     planType: effectivePlan,
@@ -397,9 +404,16 @@ router.post("/subscription/webhook", async (req: any, res): Promise<void> => {
   if (newStatus) {
     const updates: any = { subscriptionStatus: newStatus };
     if (newStatus === "canceled") updates.planType = "free";
-    await db.update(usersTable)
+    const updatedUsers = await db.update(usersTable)
       .set(updates)
-      .where(eq(usersTable.razorpaySubscriptionId, subscriptionId));
+      .where(eq(usersTable.razorpaySubscriptionId, subscriptionId))
+      .returning({ id: usersTable.id });
+
+    if (event.event === "subscription.charged" && updatedUsers.length > 0) {
+      for (const u of updatedUsers) {
+        grantReferralReward(u.id).catch(err => console.error("grantReferralReward webhook error:", err));
+      }
+    }
   }
 
   res.json({ received: true });

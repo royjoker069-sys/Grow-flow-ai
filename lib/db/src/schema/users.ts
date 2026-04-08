@@ -16,6 +16,8 @@ export const usersTable = pgTable("users", {
   productUpdates: boolean("product_updates").notNull().default(true),
   weeklyDigest: boolean("weekly_digest").notNull().default(true),
   marketingEmails: boolean("marketing_emails").notNull().default(false),
+  referralCode: text("referral_code").unique(),
+  referralUsedCode: text("referral_used_code"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

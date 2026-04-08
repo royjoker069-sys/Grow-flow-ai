@@ -9,6 +9,7 @@ import strategyRouter from "./strategy";
 import supportRouter from "./support";
 import settingsRouter from "./settings";
 import favoritesRouter from "./favorites";
+import referralRouter from "./referral";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(strategyRouter);
 router.use(supportRouter);
 router.use(settingsRouter);
 router.use(favoritesRouter);
+router.use(referralRouter);
 
 export default router;

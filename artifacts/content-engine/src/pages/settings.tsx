@@ -5,11 +5,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useSubscriptionStatus, useRetrySubscription } from "@/hooks/useSubscription";
+import { useReferralInfo } from "@/hooks/useReferral";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import {
   Settings, User, CreditCard, Bell, AlertTriangle,
   Loader2, Crown, Zap, Shield, Mail,
-  Trash2, X, RefreshCcw,
+  Trash2, X, RefreshCcw, Gift, Copy, Check, Users,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -123,8 +124,23 @@ export default function SettingsPage() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
+  const { data: referral } = useReferralInfo();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  function copyToClipboard(text: string, type: "code" | "link") {
+    navigator.clipboard.writeText(text).then(() => {
+      if (type === "code") {
+        setCopiedCode(true);
+        setTimeout(() => setCopiedCode(false), 2000);
+      } else {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+      }
+    });
+  }
 
   const [prefs, setPrefs] = useState<NotificationPrefs>({
     emailNotifications: true,
@@ -390,6 +406,73 @@ export default function SettingsPage() {
               >
                 {cancelLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Cancel"}
               </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Referral Program */}
+      <section className="rounded-2xl border border-violet-500/15 overflow-hidden" style={{ background: "rgba(139,92,246,0.03)" }}>
+        <div className="px-5 py-4 border-b border-violet-500/10 flex items-center gap-2">
+          <Gift className="w-4 h-4 text-violet-400/70" />
+          <h2 className="text-white/80 font-semibold text-sm">Referral Program</h2>
+          <span className="ml-auto text-[10px] font-semibold text-violet-300 bg-violet-500/15 border border-violet-500/20 rounded-full px-2 py-0.5">+15 days per referral</span>
+        </div>
+        <div className="p-5 space-y-4">
+          <p className="text-white/40 text-xs leading-relaxed">
+            Invite friends to GrowFlow AI. When they subscribe, both of you get 15 extra free days added to your trial.
+          </p>
+
+          {referral ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-black/20 border border-white/5 px-4 py-3 text-center">
+                  <p className="text-white/35 text-[10px] font-medium uppercase tracking-wider mb-1">Successful Referrals</p>
+                  <div className="flex items-center justify-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-violet-400" />
+                    <p className="text-white font-bold text-lg">{referral.successfulReferrals}</p>
+                  </div>
+                </div>
+                <div className="rounded-xl bg-black/20 border border-white/5 px-4 py-3 text-center">
+                  <p className="text-white/35 text-[10px] font-medium uppercase tracking-wider mb-1">Bonus Days Earned</p>
+                  <div className="flex items-center justify-center gap-1.5">
+                    <Gift className="w-3.5 h-3.5 text-violet-400" />
+                    <p className="text-white font-bold text-lg">{referral.totalBonusDays}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-white/40 text-[10px] font-medium uppercase tracking-wider">Your Referral Code</p>
+                <div className="flex items-center gap-2 rounded-xl bg-black/30 border border-violet-500/15 px-4 py-3">
+                  <span className="flex-1 text-violet-300 font-mono font-bold text-base tracking-widest">{referral.referralCode}</span>
+                  <button
+                    onClick={() => copyToClipboard(referral.referralCode, "code")}
+                    className="text-white/30 hover:text-violet-300 transition-colors p-1 rounded-lg hover:bg-violet-500/10"
+                  >
+                    {copiedCode ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-white/40 text-[10px] font-medium uppercase tracking-wider">Shareable Link</p>
+                <div className="flex items-center gap-2 rounded-xl bg-black/20 border border-white/5 px-4 py-3">
+                  <span className="flex-1 text-white/50 text-xs truncate font-mono">{referral.shareableLink}</span>
+                  <button
+                    onClick={() => copyToClipboard(referral.shareableLink, "link")}
+                    className="text-white/30 hover:text-violet-300 transition-colors p-1 rounded-lg hover:bg-violet-500/10 shrink-0"
+                  >
+                    {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-3">
+              <div className="h-16 rounded-xl bg-white/3 animate-pulse" />
+              <div className="h-12 rounded-xl bg-white/3 animate-pulse" />
+              <div className="h-12 rounded-xl bg-white/3 animate-pulse" />
             </div>
           )}
         </div>

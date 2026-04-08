@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { NotificationBanner } from "./NotificationBanner";
 import { NotificationPermissionModal } from "./NotificationPermissionModal";
 import { Link, useLocation } from "wouter";
@@ -23,6 +23,8 @@ import {
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
+import { useReferralInfo } from "@/hooks/useReferral";
+import { useToast } from "@/hooks/use-toast";
 import { Logo } from "./Logo";
 
 const SIDEBAR_NAV = [
@@ -74,6 +76,22 @@ function PlanPill({ plan, planType }: { plan?: string; planType?: string }) {
       Blocked
     </span>
   );
+}
+
+function ReferralRewardNotifier() {
+  const { data: referral } = useReferralInfo();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (referral?.hasNewReward) {
+      toast({
+        title: "Congratulations!",
+        description: "You've earned 15 extra free days from your referral.",
+      });
+    }
+  }, [referral?.hasNewReward]);
+
+  return null;
 }
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -214,6 +232,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <main className="flex-1 md:ml-60 p-4 md:p-8 max-w-6xl mx-auto w-full pb-24 md:pb-8">
         <NotificationBanner />
+        <ReferralRewardNotifier />
         {children}
         <footer className="mt-16 pt-6 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-3">
           <Logo size="sm" showText={false} />

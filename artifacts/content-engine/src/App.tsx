@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useLoginTracking } from "./hooks/useLoginTracking";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
+import { ClerkProvider, SignIn, SignUp, Show, useClerk, useUser } from '@clerk/react';
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -94,6 +94,34 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+function ReferralCodeCapture() {
+  const { user } = useUser();
+  const appliedRef = useRef(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const refCode = params.get("ref");
+    if (refCode) {
+      localStorage.setItem("pendingReferralCode", refCode.trim().toUpperCase());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user || appliedRef.current) return;
+    const code = localStorage.getItem("pendingReferralCode");
+    if (!code) return;
+    appliedRef.current = true;
+    localStorage.removeItem("pendingReferralCode");
+    fetch("/api/referral/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    }).catch(() => {});
+  }, [user]);
+
+  return null;
+}
+
 function HomeRedirect() {
   return (
     <>
@@ -135,6 +163,8 @@ function ClerkProviderWithRoutes() {
       proxyUrl={clerkProxyUrl}
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+      afterSignInUrl={`${basePath}/generate`}
+      afterSignUpUrl={`${basePath}/generate`}
       appearance={{
         layout: {
           unsafe_disableDevelopmentModeWarnings: true,
@@ -170,6 +200,7 @@ function ClerkProviderWithRoutes() {
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
         <LoginTracker />
+        <ReferralCodeCapture />
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />

@@ -1,0 +1,192 @@
+import { Router, type IRouter } from "express";
+import { getAuth } from "@clerk/express";
+import { eq, and, count, sql } from "drizzle-orm";
+import { db, usersTable, referralsTable } from "@workspace/db";
+import crypto from "crypto";
+
+const router: IRouter = Router();
+
+const requireAuth = (req: any, res: any, next: any) => {
+  const auth = getAuth(req);
+  const userId = auth?.sessionClaims?.userId || auth?.userId;
+  if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
+  req.userId = userId;
+  next();
+};
+
+function generateReferralCode(): string {
+  return crypto.randomBytes(4).toString("hex").toUpperCase();
+}
+
+export async function ensureReferralCode(userId: string): Promise<string> {
+  const [user] = await db.select({ referralCode: usersTable.referralCode })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId));
+
+  if (user?.referralCode) return user.referralCode;
+
+  let attempts = 0;
+  while (attempts < 10) {
+    const code = generateReferralCode();
+    try {
+      await db.update(usersTable)
+        .set({ referralCode: code })
+        .where(eq(usersTable.id, userId));
+      return code;
+    } catch {
+      attempts++;
+    }
+  }
+  throw new Error("Failed to generate unique referral code");
+}
+
+export async function grantReferralReward(referredUserId: string): Promise<void> {
+  const [referredUser] = await db.select({
+    referralUsedCode: usersTable.referralUsedCode,
+    trialEndsAt: usersTable.trialEndsAt,
+  }).from(usersTable).where(eq(usersTable.id, referredUserId));
+
+  if (!referredUser?.referralUsedCode) return;
+
+  const [referrerUser] = await db.select({ id: usersTable.id, trialEndsAt: usersTable.trialEndsAt })
+    .from(usersTable)
+    .where(eq(usersTable.referralCode, referredUser.referralUsedCode));
+
+  if (!referrerUser) return;
+  if (referrerUser.id === referredUserId) return;
+
+  const referralId = crypto.randomUUID();
+  const fifteenDays = 15 * 24 * 60 * 60 * 1000;
+  const now = new Date();
+
+  try {
+    await db.insert(referralsTable).values({
+      id: referralId,
+      referrerUserId: referrerUser.id,
+      referredUserId,
+      rewardGranted: true,
+      rewardSeen: false,
+    }).onConflictDoNothing({ target: referralsTable.referredUserId });
+  } catch (err) {
+    console.error("grantReferralReward insert error:", err);
+    return;
+  }
+
+  const [inserted] = await db.select({ id: referralsTable.id })
+    .from(referralsTable)
+    .where(and(
+      eq(referralsTable.referredUserId, referredUserId),
+      eq(referralsTable.id, referralId)
+    ));
+
+  if (!inserted) return;
+
+  const referredTrialBase = referredUser.trialEndsAt && referredUser.trialEndsAt > now
+    ? referredUser.trialEndsAt
+    : now;
+  const referrerTrialBase = referrerUser.trialEndsAt && referrerUser.trialEndsAt > now
+    ? referrerUser.trialEndsAt
+    : now;
+
+  await db.update(usersTable)
+    .set({ trialEndsAt: new Date(referredTrialBase.getTime() + fifteenDays) })
+    .where(eq(usersTable.id, referredUserId));
+
+  await db.update(usersTable)
+    .set({ trialEndsAt: new Date(referrerTrialBase.getTime() + fifteenDays) })
+    .where(eq(usersTable.id, referrerUser.id));
+}
+
+router.get("/referral/info", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const code = await ensureReferralCode(req.userId);
+
+    const shareableLink = `?ref=${code}`;
+
+    const [referralStats] = await db
+      .select({ total: count() })
+      .from(referralsTable)
+      .where(and(
+        eq(referralsTable.referrerUserId, req.userId),
+        eq(referralsTable.rewardGranted, true)
+      ));
+
+    const successfulReferrals = Number(referralStats?.total ?? 0);
+    const totalBonusDays = successfulReferrals * 15;
+
+    const unseenReferrals = await db.select({ id: referralsTable.id })
+      .from(referralsTable)
+      .where(and(
+        eq(referralsTable.referrerUserId, req.userId),
+        eq(referralsTable.rewardGranted, true),
+        eq(referralsTable.rewardSeen, false)
+      ));
+
+    const hasNewReward = unseenReferrals.length > 0;
+
+    if (hasNewReward) {
+      for (const r of unseenReferrals) {
+        await db.update(referralsTable)
+          .set({ rewardSeen: true })
+          .where(eq(referralsTable.id, r.id));
+      }
+    }
+
+    res.json({
+      referralCode: code,
+      shareableLink,
+      successfulReferrals,
+      totalBonusDays,
+      hasNewReward,
+    });
+  } catch (err) {
+    console.error("Referral info error:", err);
+    res.status(500).json({ error: "Failed to get referral info" });
+  }
+});
+
+router.post("/referral/apply", requireAuth, async (req: any, res): Promise<void> => {
+  const { code } = req.body as { code?: string };
+
+  if (!code || typeof code !== "string") {
+    res.status(400).json({ error: "Missing referral code" });
+    return;
+  }
+
+  const normalizedCode = code.trim().toUpperCase();
+
+  const [ownerUser] = await db.select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.referralCode, normalizedCode));
+
+  if (!ownerUser) {
+    res.status(404).json({ error: "Invalid referral code" });
+    return;
+  }
+
+  if (ownerUser.id === req.userId) {
+    res.json({ success: true, message: "Self-referral not allowed" });
+    return;
+  }
+
+  await db.insert(usersTable)
+    .values({ id: req.userId })
+    .onConflictDoNothing({ target: usersTable.id });
+
+  const [currentUser] = await db.select({ referralUsedCode: usersTable.referralUsedCode })
+    .from(usersTable)
+    .where(eq(usersTable.id, req.userId));
+
+  if (currentUser?.referralUsedCode) {
+    res.json({ success: true, message: "Referral code already applied" });
+    return;
+  }
+
+  await db.update(usersTable)
+    .set({ referralUsedCode: normalizedCode })
+    .where(eq(usersTable.id, req.userId));
+
+  res.json({ success: true, message: "Referral code applied successfully" });
+});
+
+export default router;
