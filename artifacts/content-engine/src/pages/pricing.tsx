@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useSubscriptionStatus, useCreateSubscription, useVerifySubscription, useCancelSubscription } from "@/hooks/useSubscription";
 import { BuyMeCoffeeModal } from "@/components/BuyMeCoffeeModal";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import {
-  Check, X, Zap, Crown, Shield, Loader2, AlertTriangle, Sparkles
+  Check, X, Zap, Crown, Shield, Loader2, AlertTriangle, Sparkles, ArrowLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -216,10 +217,18 @@ export default function Pricing() {
 
   const isSubscribed = sub?.plan === "active" || sub?.plan === "trial";
   const userPlanType = sub?.planType ?? "free";
+  const [, navigate] = useLocation();
 
   return (
     <div className="max-w-5xl mx-auto space-y-10 pb-16">
       <div>
+        <button
+          onClick={() => window.history.back()}
+          className="inline-flex items-center gap-1.5 text-white/40 hover:text-white/70 transition-colors text-sm mb-4 group"
+        >
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+          Back
+        </button>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">Plans & Pricing</h1>
         <p className="text-white/50 text-sm flex items-center gap-2">
           {isLoading ? "Loading your plan..." : (

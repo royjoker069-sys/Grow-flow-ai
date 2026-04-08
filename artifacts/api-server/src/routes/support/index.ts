@@ -39,7 +39,7 @@ router.post("/support/message", requireAuth, async (req: any, res): Promise<void
     status: "open",
   });
 
-  res.json({ success: true, message: "Support message received. We'll get back to you within 24 hours." });
+  res.json({ success: true, message: "Support message received. We'll get back to you within 24 hours at growflowaihelp@gmail.com" });
 });
 
 export default router;

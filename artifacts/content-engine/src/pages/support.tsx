@@ -19,14 +19,14 @@ const formSchema = z.object({
 const FAQ_ITEMS = [
   {
     q: "How many generations do I get on the free plan?",
-    a: "The free plan includes 1 generation to try Content Engine AI. Upgrade to Trial (7 days free) or Pro for unlimited access.",
+    a: "The free plan includes 1 generation to try GrowFlow AI. Upgrade to Trial (7 days free) or Pro for unlimited access.",
   },
   {
     q: "How do I cancel my subscription?",
     a: "You can cancel anytime from Settings → Subscription. Your access continues until the end of the billing period.",
   },
   {
-    q: "What platforms does Content Engine AI support?",
+    q: "What platforms does GrowFlow AI support?",
     a: "We generate optimized content for Instagram, YouTube Shorts, Twitter/X threads, and LinkedIn — all from one idea.",
   },
   {
@@ -85,7 +85,7 @@ export default function Support() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           { icon: MessageSquare, label: "Message Us", desc: "Use the form below", color: "text-blue-400", bg: "bg-blue-500/8 border-blue-500/15" },
-          { icon: Mail, label: "Email", desc: "support@contentengine.ai", color: "text-violet-400", bg: "bg-violet-500/8 border-violet-500/15" },
+          { icon: Mail, label: "Email", desc: "growflowaihelp@gmail.com", color: "text-violet-400", bg: "bg-violet-500/8 border-violet-500/15" },
           { icon: Clock, label: "Response Time", desc: "Within 24 hours", color: "text-emerald-400", bg: "bg-emerald-500/8 border-emerald-500/15" },
         ].map(({ icon: Icon, label, desc, color, bg }) => (
           <div key={label} className={`rounded-xl border ${bg} p-4 flex items-center gap-3`}>
