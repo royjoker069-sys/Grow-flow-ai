@@ -51,6 +51,24 @@ export function useSubscriptionStatus() {
   });
 }
 
+export function useBetaActivate() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { planType: "spark" | "starter" | "pro" }) => {
+      const token = await getToken();
+      if (!token) throw new Error("Not authenticated");
+      return fetchWithAuth(`${BASE}/api/subscription/beta-activate`, token, {
+        method: "POST",
+        body: JSON.stringify(params),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+    },
+  });
+}
+
 export function useCreateSubscription() {
   const { getToken } = useAuth();
   return useMutation({

@@ -371,6 +371,28 @@ router.post("/trial/use", requireAuth, async (req: any, res): Promise<void> => {
   }
 });
 
+router.post("/subscription/beta-activate", requireAuth, async (req: any, res): Promise<void> => {
+  const { planType } = req.body as { planType?: string };
+  const allowed = ["spark", "starter", "pro"];
+  if (!planType || !allowed.includes(planType)) {
+    res.status(400).json({ error: "Invalid plan type" });
+    return;
+  }
+  try {
+    await db.update(usersTable)
+      .set({
+        subscriptionStatus: "active",
+        planType,
+        trialStartDate: new Date(),
+        trialEndsAt: null,
+      })
+      .where(eq(usersTable.id, req.userId));
+    res.json({ success: true, planType });
+  } catch {
+    res.status(500).json({ error: "Failed to activate beta plan" });
+  }
+});
+
 router.post("/user/login", requireAuth, async (req: any, res): Promise<void> => {
   try {
     const { deviceId, email } = req.body as { deviceId?: string; email?: string };

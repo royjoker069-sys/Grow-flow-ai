@@ -6,7 +6,7 @@ import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { BuyMeCoffeeModal } from "@/components/BuyMeCoffeeModal";
 import { FoundersBanner } from "@/components/FoundersBanner";
-import { EarlyAccessModal } from "@/components/EarlyAccessModal";
+import { BetaEnrollModal, type BetaEnrollPlan } from "@/components/BetaEnrollModal";
 import { useToast } from "@/hooks/use-toast";
 import { IS_BETA } from "@/config/appMode";
 import {
@@ -100,7 +100,7 @@ export default function PricingPage() {
   const [billing, setBilling] = useState<BillingPeriod>("monthly");
   const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; plan: "starter" | "pro" }>({ open: false, plan: "starter" });
   const [coffeeModal, setCoffeeModal] = useState(false);
-  const [earlyAccessOpen, setEarlyAccessOpen] = useState(false);
+  const [betaEnrollPlan, setBetaEnrollPlan] = useState<BetaEnrollPlan | null>(null);
   const { data: sub } = useSubscriptionStatus();
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -109,7 +109,58 @@ export default function PricingPage() {
   const creatorPrice = BASE_PRICES.creator[billing];
   const infinityPrice = BASE_PRICES.infinity[billing];
 
+  const BETA_PLANS: Record<"spark" | "starter" | "pro", BetaEnrollPlan> = {
+    spark: {
+      name: "Spark",
+      planType: "spark",
+      color: "emerald",
+      price: "₹99",
+      highlights: [
+        "15 content generations / month",
+        "2 regenerations per topic",
+        "All 4 platforms unlocked",
+        "Idea Generator + Strategy Planner",
+        "Viral Hooks Generator",
+        "Improve Competitor Content",
+      ],
+    },
+    starter: {
+      name: "Creator",
+      planType: "starter",
+      color: "violet",
+      price: `₹${creatorPrice}`,
+      highlights: [
+        "50 content generations / month",
+        "All 4 platforms",
+        "Hooks, CTAs & hashtags",
+        "Idea Generator + 7-Day Strategy",
+        "Viral Hooks Generator",
+        "Improve Competitor Content",
+        "Download as .txt",
+      ],
+    },
+    pro: {
+      name: "Infinity",
+      planType: "pro",
+      color: "purple",
+      price: `₹${infinityPrice}`,
+      highlights: [
+        "Unlimited content generations",
+        "AI Writing Styles (Bold · Viral · Story)",
+        "Viral Score™ — rate content 0–100",
+        "Trending Topics Feed (daily)",
+        "Multi-Variation Output (3× per gen)",
+        "Content Calendar + Performance Insights",
+        "Priority AI (2× faster) + Priority Support",
+      ],
+    },
+  };
+
   const handlePlanClick = (plan: "spark" | "starter" | "pro") => {
+    if (IS_BETA) {
+      setBetaEnrollPlan(BETA_PLANS[plan]);
+      return;
+    }
     if (!sub) {
       navigate("/sign-in");
       return;
@@ -294,12 +345,12 @@ export default function PricingPage() {
               className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-200 hover:text-white"
               onClick={() => handlePlanClick("spark")}
             >
-              {currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : IS_BETA ? "Get Spark Free (Beta)" : "Get Spark"}
+              {IS_BETA ? "Activate Free During Beta" : currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : "Get Spark"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA && (
               <p className="text-center text-emerald-400/40 text-xs mt-2">
-                Beta access — no payment required
+                ✨ Free during beta · No payment needed
               </p>
             )}
           </motion.div>
@@ -349,12 +400,12 @@ export default function PricingPage() {
               className="w-full bg-white/10 hover:bg-white/15 border border-white/20 text-white"
               onClick={() => handlePlanClick("starter")}
             >
-              {currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : IS_BETA ? "Get Creator Free (Beta)" : "Start Free Trial"}
+              {IS_BETA ? "Activate Free During Beta" : currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA && (
               <p className="text-center text-white/35 text-xs mt-2">
-                Beta access — no payment required
+                ✨ Free during beta · No payment needed
               </p>
             )}
           </motion.div>
@@ -423,11 +474,11 @@ export default function PricingPage() {
               className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-500/30"
               onClick={() => handlePlanClick("pro")}
             >
-              {currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : IS_BETA ? "Get Infinity Free (Beta)" : "Start Free Trial"}
+              {IS_BETA ? "Activate Free During Beta" : currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA ? (
-              <p className="text-center text-violet-400/60 text-xs mt-2.5">Beta access — no payment required</p>
+              <p className="text-center text-violet-400/60 text-xs mt-2.5">✨ Free during beta · No payment needed</p>
             ) : (
               <>
                 <p className="text-center text-white/35 text-xs mt-2.5">7-day free trial · Cancel anytime</p>
@@ -674,10 +725,10 @@ export default function PricingPage() {
         targetPlan={upgradeModal.plan}
       />
       <BuyMeCoffeeModal open={coffeeModal} onClose={() => setCoffeeModal(false)} />
-      <EarlyAccessModal
-        open={earlyAccessOpen}
-        onClose={() => setEarlyAccessOpen(false)}
-        source="pricing"
+      <BetaEnrollModal
+        open={betaEnrollPlan !== null}
+        onClose={() => setBetaEnrollPlan(null)}
+        plan={betaEnrollPlan}
       />
     </div>
   );

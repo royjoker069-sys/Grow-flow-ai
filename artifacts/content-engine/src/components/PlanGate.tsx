@@ -1,12 +1,12 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
-import { Crown, Lock, Sparkles, AlertCircle, Bell } from "lucide-react";
+import { Crown, Lock, Sparkles, AlertCircle } from "lucide-react";
 import { Button } from "./ui/button";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { useUser } from "@clerk/react";
 import { motion } from "framer-motion";
 import { UpgradeModal } from "./UpgradeModal";
-import { EarlyAccessModal } from "./EarlyAccessModal";
+import { BetaEnrollModal, type BetaEnrollPlan } from "./BetaEnrollModal";
 import { IS_BETA } from "@/config/appMode";
 
 const PLAN_LEVEL: Record<string, number> = { free: 0, spark: 1, starter: 1, pro: 2 };
@@ -49,7 +49,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
   const [trialLoading, setTrialLoading] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [showEarlyAccessModal, setShowEarlyAccessModal] = useState(false);
+  const [showBetaEnroll, setShowBetaEnroll] = useState(false);
 
   const fetchTrialStatus = useCallback(async () => {
     if (!toolKey || !user) return;
@@ -157,10 +157,10 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
             <Button
               size="sm"
               className="shrink-0 bg-violet-600 hover:bg-violet-500 text-white text-xs px-3 py-1.5 h-auto rounded-lg"
-              onClick={() => setShowEarlyAccessModal(true)}
+              onClick={() => setShowBetaEnroll(true)}
             >
-              <Bell className="w-3 h-3 mr-1" />
-              Get Notified
+              <Crown className="w-3 h-3 mr-1" />
+              Activate Free
             </Button>
           ) : (
             <Link href="/pricing">
@@ -180,6 +180,36 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
 
   const planLabel = requiredPlan === "pro" ? "Infinity" : "Creator";
 
+  const betaEnrollPlan: BetaEnrollPlan = requiredPlan === "pro"
+    ? {
+        name: "Infinity",
+        planType: "pro",
+        color: "purple",
+        price: "₹399",
+        highlights: [
+          "Unlimited content generations",
+          "AI Writing Styles (Bold · Viral · Story)",
+          "Viral Score™ — rate content 0–100",
+          "Trending Topics Feed (daily)",
+          "Multi-Variation Output (3× per gen)",
+          "Content Calendar + Performance Insights",
+        ],
+      }
+    : {
+        name: "Creator",
+        planType: "starter",
+        color: "violet",
+        price: "₹249",
+        highlights: [
+          "50 content generations / month",
+          "All 4 platforms",
+          "Hooks, CTAs & hashtags",
+          "Idea Generator + 7-Day Strategy",
+          "Viral Hooks Generator",
+          "Improve Competitor Content",
+        ],
+      };
+
   return (
     <>
       <UpgradeModal
@@ -190,10 +220,10 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
         message="This feature is part of Infinity Plan — unlock to generate better content"
         targetPlan={requiredPlan}
       />
-      <EarlyAccessModal
-        open={showEarlyAccessModal}
-        onClose={() => setShowEarlyAccessModal(false)}
-        source="plan_gate"
+      <BetaEnrollModal
+        open={showBetaEnroll}
+        onClose={() => setShowBetaEnroll(false)}
+        plan={betaEnrollPlan}
       />
 
       <div className="relative min-h-[60vh] rounded-2xl overflow-hidden">
@@ -217,7 +247,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
           className="relative z-10 flex items-center justify-center min-h-[60vh] p-6"
-          onClick={() => IS_BETA ? setShowEarlyAccessModal(true) : setShowUpgradeModal(true)}
+          onClick={() => IS_BETA ? setShowBetaEnroll(true) : setShowUpgradeModal(true)}
           style={{ cursor: "pointer" }}
         >
           <div
@@ -230,7 +260,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
               transition={{ delay: 0.1, type: "spring", stiffness: 200, damping: 15 }}
               className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto border border-violet-500/30 cursor-pointer"
               style={{ background: "linear-gradient(135deg, rgba(124,58,237,0.2), rgba(109,40,217,0.08))" }}
-              onClick={() => IS_BETA ? setShowEarlyAccessModal(true) : setShowUpgradeModal(true)}
+              onClick={() => IS_BETA ? setShowBetaEnroll(true) : setShowUpgradeModal(true)}
             >
               <Lock className="w-8 h-8 text-violet-400" />
             </motion.div>
@@ -261,10 +291,10 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
               {IS_BETA ? (
                 <Button
                   className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-violet-900/40"
-                  onClick={() => setShowEarlyAccessModal(true)}
+                  onClick={() => setShowBetaEnroll(true)}
                 >
-                  <Bell className="w-4 h-4 mr-2" />
-                  Get Early Access
+                  <Crown className="w-4 h-4 mr-2" />
+                  Activate {planLabel} — Free
                 </Button>
               ) : (
                 <Button
@@ -276,7 +306,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
                 </Button>
               )}
               {IS_BETA ? (
-                <p className="text-violet-400/50 text-xs">✨ Premium plans accessibility launching soon</p>
+                <p className="text-violet-400/50 text-xs">✨ Free during beta · No payment needed</p>
               ) : (
                 <p className="text-white/20 text-xs">7-day free trial · Cancel anytime</p>
               )}
