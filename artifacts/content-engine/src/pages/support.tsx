@@ -148,9 +148,9 @@ export default function Support() {
                   {user?.imageUrl && (
                     <img src={user.imageUrl} alt="" className="w-6 h-6 rounded-full border border-white/10" />
                   )}
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-white/60 text-xs">Sending as</p>
-                    <p className="text-white/85 text-xs font-medium">{user?.primaryEmailAddress?.emailAddress}</p>
+                    <p className="text-white/85 text-xs font-medium truncate">{user?.primaryEmailAddress?.emailAddress}</p>
                   </div>
                 </div>
 

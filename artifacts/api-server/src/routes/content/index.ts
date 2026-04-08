@@ -194,7 +194,13 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   let canGenerate = false;
   if (status === "active") {
     const planType = user?.planType ?? "free";
-    canGenerate = planType === "starter" ? monthlyGenerationsUsed < 50 : true;
+    if (planType === "spark") {
+      canGenerate = monthlyGenerationsUsed < 15;
+    } else if (planType === "starter") {
+      canGenerate = monthlyGenerationsUsed < 50;
+    } else {
+      canGenerate = true;
+    }
   } else if (status === "trial" && user?.trialEndsAt && new Date(user.trialEndsAt) > now) {
     const planType = user?.planType ?? "starter";
     canGenerate = planType === "starter" ? monthlyGenerationsUsed < 50 : true;
@@ -207,9 +213,11 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
       error: "upgrade_required",
       message: status === "trial"
         ? "Your trial has expired. Subscribe to continue generating."
-        : status === "active" && user?.planType === "starter" && monthlyGenerationsUsed >= 50
-          ? "You've reached your 50 generations/month limit. Upgrade to Infinity for unlimited access."
-          : "You've used your 3 free generations. Upgrade to continue.",
+        : status === "active" && user?.planType === "spark" && monthlyGenerationsUsed >= 15
+          ? "You've reached your 15 generations/month limit on the Spark plan. Upgrade to Creator for 50 generations."
+          : status === "active" && user?.planType === "starter" && monthlyGenerationsUsed >= 50
+            ? "You've reached your 50 generations/month limit. Upgrade to Infinity for unlimited access."
+            : "You've used your 3 free generations. Upgrade to continue.",
       plan: status,
       generationsUsed,
     });

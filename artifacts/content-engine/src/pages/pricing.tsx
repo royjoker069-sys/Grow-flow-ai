@@ -43,6 +43,7 @@ interface Feature {
   key: string;
   label: string;
   free: boolean | string;
+  spark: boolean | string;
   creator: boolean | string;
   infinity: boolean | string;
   section: "core" | "tools" | "infinity";
@@ -50,24 +51,25 @@ interface Feature {
 }
 
 const FEATURES: Feature[] = [
-  { key: "generations", label: "Content Generations", free: "3 total (all features)", creator: "50 / month", infinity: "Unlimited", section: "core" },
-  { key: "platforms", label: "All 4 Platforms", free: true, creator: true, infinity: true, section: "core" },
-  { key: "hooks", label: "Hooks, CTAs & Hashtags", free: true, creator: true, infinity: true, section: "core" },
-  { key: "formats", label: "Captions, Scripts & Threads", free: true, creator: true, infinity: true, section: "core" },
-  { key: "ideas", label: "Idea Generator", free: true, creator: true, infinity: true, section: "tools" },
-  { key: "strategy", label: "7-Day Strategy Planner", free: true, creator: true, infinity: true, section: "tools" },
-  { key: "viralhooks", label: "Viral Hooks Generator", free: true, creator: true, infinity: true, section: "tools" },
-  { key: "saved", label: "Saved Favorites & History", free: true, creator: true, infinity: true, section: "tools" },
-  { key: "download", label: "Download as .txt", free: true, creator: true, infinity: true, section: "tools" },
-  { key: "improve", label: "Improve Competitor Content", free: false, creator: true, infinity: true, section: "tools" },
-  { key: "styles", label: "AI Writing Styles", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "Bold · Viral · Story · Pro" },
-  { key: "viralscore", label: "Viral Score™", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "AI rates 0–100" },
-  { key: "trending", label: "Trending Topics Feed", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "Fresh daily ideas" },
-  { key: "multivar", label: "Multi-Variation Output", free: false, creator: false, infinity: true, section: "infinity", infinityLabel: "3 versions per gen" },
-  { key: "calendar", label: "Content Calendar", free: false, creator: false, infinity: true, section: "infinity" },
-  { key: "insights", label: "Performance Insights", free: false, creator: false, infinity: true, section: "infinity" },
-  { key: "priority", label: "Priority AI (2× faster)", free: false, creator: false, infinity: true, section: "infinity" },
-  { key: "support", label: "Priority Support", free: false, creator: false, infinity: true, section: "infinity" },
+  { key: "generations", label: "Content Generations", free: "3 total", spark: "15 / month", creator: "50 / month", infinity: "Unlimited", section: "core" },
+  { key: "regen", label: "Regenerations per Topic", free: false, spark: "2 free tries", creator: "Unlimited", infinity: "Unlimited", section: "core" },
+  { key: "platforms", label: "All 4 Platforms", free: true, spark: true, creator: true, infinity: true, section: "core" },
+  { key: "hooks", label: "Hooks, CTAs & Hashtags", free: true, spark: true, creator: true, infinity: true, section: "core" },
+  { key: "formats", label: "Captions, Scripts & Threads", free: true, spark: true, creator: true, infinity: true, section: "core" },
+  { key: "ideas", label: "Idea Generator", free: true, spark: true, creator: true, infinity: true, section: "tools" },
+  { key: "strategy", label: "7-Day Strategy Planner", free: true, spark: true, creator: true, infinity: true, section: "tools" },
+  { key: "viralhooks", label: "Viral Hooks Generator", free: true, spark: true, creator: true, infinity: true, section: "tools" },
+  { key: "saved", label: "Saved Favorites & History", free: true, spark: true, creator: true, infinity: true, section: "tools" },
+  { key: "download", label: "Download as .txt", free: true, spark: true, creator: true, infinity: true, section: "tools" },
+  { key: "improve", label: "Improve Competitor Content", free: false, spark: true, creator: true, infinity: true, section: "tools" },
+  { key: "styles", label: "AI Writing Styles", free: false, spark: false, creator: false, infinity: true, section: "infinity", infinityLabel: "Bold · Viral · Story · Pro" },
+  { key: "viralscore", label: "Viral Score™", free: false, spark: false, creator: false, infinity: true, section: "infinity", infinityLabel: "AI rates 0–100" },
+  { key: "trending", label: "Trending Topics Feed", free: false, spark: false, creator: false, infinity: true, section: "infinity", infinityLabel: "Fresh daily ideas" },
+  { key: "multivar", label: "Multi-Variation Output", free: false, spark: false, creator: false, infinity: true, section: "infinity", infinityLabel: "3 versions per gen" },
+  { key: "calendar", label: "Content Calendar", free: false, spark: false, creator: false, infinity: true, section: "infinity" },
+  { key: "insights", label: "Performance Insights", free: false, spark: false, creator: false, infinity: true, section: "infinity" },
+  { key: "priority", label: "Priority AI (2× faster)", free: false, spark: false, creator: false, infinity: true, section: "infinity" },
+  { key: "support", label: "Priority Support", free: false, spark: false, creator: false, infinity: true, section: "infinity" },
 ];
 
 const INFINITY_EXCLUSIVES = [
@@ -107,7 +109,7 @@ export default function PricingPage() {
   const creatorPrice = BASE_PRICES.creator[billing];
   const infinityPrice = BASE_PRICES.infinity[billing];
 
-  const handlePlanClick = (plan: "starter" | "pro") => {
+  const handlePlanClick = (plan: "spark" | "starter" | "pro") => {
     if (IS_BETA) {
       setEarlyAccessOpen(true);
       return;
@@ -117,13 +119,14 @@ export default function PricingPage() {
       return;
     }
     if (
+      (plan === "spark" && currentPlan === "spark" && sub.plan === "active") ||
       (plan === "starter" && currentPlan === "starter" && sub.plan === "active") ||
       (plan === "pro" && currentPlan === "pro" && sub.plan === "active")
     ) {
       toast({ title: "Already on this plan", description: "You're already subscribed to this plan." });
       return;
     }
-    setUpgradeModal({ open: true, plan });
+    if (plan !== "spark") setUpgradeModal({ open: true, plan });
   };
 
   const billingLabel = (period: BillingPeriod) => {
@@ -204,7 +207,7 @@ export default function PricingPage() {
         </div>
 
         {/* Plan Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-16">
 
           {/* Free / Explorer */}
           <motion.div
@@ -247,6 +250,62 @@ export default function PricingPage() {
             >
               {sub ? "Start Exploring" : "Start Exploring Free"}
             </Button>
+          </motion.div>
+
+          {/* Spark — ₹99 */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08 }}
+            className="rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-emerald-950/30 to-teal-950/20 p-6 flex flex-col"
+          >
+            <div className="mb-6">
+              <div className="flex items-center gap-2 mb-2">
+                <p className="text-xs font-semibold tracking-widest uppercase text-emerald-400">Spark</p>
+                <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 rounded-full px-2 py-0.5">
+                  New
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-black text-emerald-100">₹99</span>
+                <span className="text-white/40 text-sm">/ mo</span>
+              </div>
+              <p className="text-white/40 text-[11px] mt-1">Monthly only · No lock-in</p>
+              <p className="text-white/55 text-sm mt-1">For creators just getting started</p>
+            </div>
+
+            <div className="space-y-2.5 flex-1 mb-6">
+              {[
+                "15 content generations / month",
+                "2 regenerations per topic",
+                "All 4 platforms unlocked",
+                "Idea Generator + Strategy Planner",
+                "Viral Hooks Generator",
+                "Improve Competitor Content",
+                "Saved Favorites & History",
+              ].map((f) => (
+                <div key={f} className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+                  <span className="text-white/70 text-sm">{f}</span>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-emerald-500/10 mt-1">
+                <p className="text-emerald-400/60 text-xs">✦ Perfect to try before upgrading</p>
+              </div>
+            </div>
+
+            <Button
+              className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-200 hover:text-white"
+              onClick={() => handlePlanClick("spark")}
+            >
+              {IS_BETA ? "Join Early Access" : currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : "Get Spark"}
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+            {IS_BETA && (
+              <p className="text-center text-emerald-400/40 text-xs mt-2">
+                ✨ Premium plans accessibility launching soon
+              </p>
+            )}
           </motion.div>
 
           {/* Creator */}
@@ -299,7 +358,7 @@ export default function PricingPage() {
             </Button>
             {IS_BETA && (
               <p className="text-center text-white/35 text-xs mt-2">
-                💰 Payments launching soon
+                ✨ Premium plans accessibility launching soon
               </p>
             )}
           </motion.div>
@@ -372,7 +431,7 @@ export default function PricingPage() {
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA ? (
-              <p className="text-center text-violet-400/60 text-xs mt-2.5">💰 Payments launching soon · Limited early access pricing</p>
+              <p className="text-center text-violet-400/60 text-xs mt-2.5">✨ Premium plans accessibility launching soon · Early access pricing</p>
             ) : (
               <>
                 <p className="text-center text-white/35 text-xs mt-2.5">7-day free trial · Cancel anytime</p>
@@ -429,37 +488,39 @@ export default function PricingPage() {
         >
           <h2 className="text-2xl font-bold text-center mb-8">Full feature comparison</h2>
 
-          <div className="rounded-2xl border border-white/10 overflow-hidden">
+          <div className="rounded-2xl border border-white/10 overflow-hidden overflow-x-auto">
             {/* Table Header */}
-            <div className="grid grid-cols-4 bg-white/[0.04] border-b border-white/10">
-              <div className="p-3 sm:p-4 text-xs sm:text-sm text-white/40 font-medium">Feature</div>
-              <div className="p-3 sm:p-4 text-center">
-                <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-white/40">Explorer</p>
-                <p className="text-white font-bold mt-0.5 text-sm sm:text-base">Free</p>
+            <div className="grid grid-cols-5 bg-white/[0.04] border-b border-white/10 min-w-[560px]">
+              <div className="p-3 text-xs text-white/40 font-medium">Feature</div>
+              <div className="p-3 text-center">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-white/40">Explorer</p>
+                <p className="text-white font-bold mt-0.5 text-xs">Free</p>
               </div>
-              <div className="p-3 sm:p-4 text-center">
-                <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-violet-400">Creator</p>
-                <p className="text-white font-bold mt-0.5 text-sm sm:text-base">
-                  ₹{creatorPrice}
-                  <span className="text-white/40 text-xs font-normal">/mo</span>
+              <div className="p-3 text-center bg-emerald-950/20">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-emerald-400">Spark</p>
+                <p className="text-emerald-100 font-bold mt-0.5 text-xs">₹99<span className="text-white/40 text-[10px] font-normal">/mo</span></p>
+              </div>
+              <div className="p-3 text-center">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-violet-400">Creator</p>
+                <p className="text-white font-bold mt-0.5 text-xs">
+                  ₹{creatorPrice}<span className="text-white/40 text-[10px] font-normal">/mo</span>
                 </p>
               </div>
-              <div className="p-3 sm:p-4 text-center bg-violet-950/30">
+              <div className="p-3 text-center bg-violet-950/30">
                 <div className="flex justify-center mb-0.5">
-                  <span className="text-[9px] bg-violet-500/20 text-violet-300 border border-violet-500/30 rounded-full px-1.5 sm:px-2 py-0.5 font-semibold">
+                  <span className="text-[8px] bg-violet-500/20 text-violet-300 border border-violet-500/30 rounded-full px-1.5 py-0.5 font-semibold">
                     POPULAR
                   </span>
                 </div>
-                <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-purple-300">Infinity</p>
-                <p className="text-white font-bold mt-0.5 text-sm sm:text-base">
-                  ₹{infinityPrice}
-                  <span className="text-white/40 text-xs font-normal">/mo</span>
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-purple-300">Infinity</p>
+                <p className="text-white font-bold mt-0.5 text-xs">
+                  ₹{infinityPrice}<span className="text-white/40 text-[10px] font-normal">/mo</span>
                 </p>
               </div>
             </div>
 
             {(["core", "tools", "infinity"] as const).map((section) => (
-              <div key={section}>
+              <div key={section} className="min-w-[560px]">
                 <div className={`px-4 py-2 border-b border-white/5 ${section === "infinity" ? "bg-violet-950/20" : "bg-white/[0.01]"}`}>
                   <p className={`text-xs font-semibold uppercase tracking-wider ${section === "infinity" ? "text-violet-400" : "text-white/30"}`}>
                     {section === "core" ? "Core" : section === "tools" ? "Tools" : "Infinity Exclusives ✦"}
@@ -468,16 +529,19 @@ export default function PricingPage() {
                 {FEATURES.filter((f) => f.section === section).map((feature, i) => (
                   <div
                     key={feature.key}
-                    className={`grid grid-cols-4 border-b border-white/[0.04] ${i % 2 === 0 ? "" : "bg-white/[0.01]"}`}
+                    className={`grid grid-cols-5 border-b border-white/[0.04] ${i % 2 === 0 ? "" : "bg-white/[0.01]"}`}
                   >
-                    <div className="p-3 sm:p-4 text-xs sm:text-sm text-white/70">{feature.label}</div>
-                    <div className="p-3 sm:p-4 flex items-center justify-center">
+                    <div className="p-3 text-xs text-white/70">{feature.label}</div>
+                    <div className="p-3 flex items-center justify-center">
                       <CellContent value={feature.free} />
                     </div>
-                    <div className="p-3 sm:p-4 flex items-center justify-center">
+                    <div className="p-3 flex items-center justify-center bg-emerald-950/10">
+                      <CellContent value={feature.spark} />
+                    </div>
+                    <div className="p-3 flex items-center justify-center">
                       <CellContent value={feature.creator} />
                     </div>
-                    <div className={`p-3 sm:p-4 flex items-center justify-center ${section === "infinity" ? "bg-violet-950/20" : "bg-violet-950/10"}`}>
+                    <div className={`p-3 flex items-center justify-center ${section === "infinity" ? "bg-violet-950/20" : "bg-violet-950/10"}`}>
                       <CellContent value={feature.infinity} infinityLabel={feature.infinityLabel} />
                     </div>
                   </div>
@@ -486,7 +550,7 @@ export default function PricingPage() {
             ))}
 
             {/* CTA Row */}
-            <div className="grid grid-cols-4 bg-white/[0.03] p-3 sm:p-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-5 bg-white/[0.03] p-3 gap-2 min-w-[560px]">
               <div />
               <div>
                 <Button
@@ -496,6 +560,15 @@ export default function PricingPage() {
                   onClick={() => navigate(sub ? "/generate" : "/sign-in")}
                 >
                   Try Free
+                </Button>
+              </div>
+              <div>
+                <Button
+                  size="sm"
+                  className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-200 text-xs"
+                  onClick={() => handlePlanClick("spark")}
+                >
+                  {IS_BETA ? "Get Notified" : "Get Spark"}
                 </Button>
               </div>
               <div>

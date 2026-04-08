@@ -224,6 +224,9 @@ function ClerkProviderWithRoutes() {
           identityPreviewEditButton: '!text-violet-400',
           formFieldErrorText: '!text-red-300',
           alertText: '!text-red-200',
+          otpCodeFieldInput: '!bg-violet-900/40 !border-2 !border-violet-500/50 !text-white !text-2xl !font-bold !rounded-xl focus:!border-violet-400 focus:!shadow-[0_0_0_3px_rgba(139,92,246,0.25)] !w-11 !h-12',
+          otpCodeField: '!gap-2',
+          formResendCodeLink: '!text-violet-400 hover:!text-violet-300',
         }
       }}
     >

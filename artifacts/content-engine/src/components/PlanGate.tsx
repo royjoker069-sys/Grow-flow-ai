@@ -9,7 +9,7 @@ import { UpgradeModal } from "./UpgradeModal";
 import { EarlyAccessModal } from "./EarlyAccessModal";
 import { IS_BETA } from "@/config/appMode";
 
-const PLAN_LEVEL: Record<string, number> = { free: 0, starter: 1, pro: 2 };
+const PLAN_LEVEL: Record<string, number> = { free: 0, spark: 1, starter: 1, pro: 2 };
 
 function planLevel(planType?: string): number {
   return PLAN_LEVEL[planType ?? "free"] ?? 0;
@@ -276,7 +276,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
                 </Button>
               )}
               {IS_BETA ? (
-                <p className="text-violet-400/50 text-xs">💰 Payments launching soon</p>
+                <p className="text-violet-400/50 text-xs">✨ Premium plans accessibility launching soon</p>
               ) : (
                 <p className="text-white/20 text-xs">7-day free trial · Cancel anytime</p>
               )}

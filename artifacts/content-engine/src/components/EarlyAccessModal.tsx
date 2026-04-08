@@ -104,7 +104,7 @@ export function EarlyAccessModal({ open, onClose, source = "pricing" }: EarlyAcc
                     border: "1px solid rgba(124,58,237,0.2)",
                   }}>
                     <p className="text-sm text-white/70 leading-relaxed">
-                      🚀 GrowFlow AI is in <strong className="text-violet-300">early access</strong>. Paid plans are launching soon with{" "}
+                      🚀 GrowFlow AI is in <strong className="text-violet-300">early access</strong>. Premium plans accessibility is launching soon with{" "}
                       <span className="text-white/85">special founding member pricing</span> for users who sign up now.
                     </p>
                   </div>
@@ -117,7 +117,8 @@ export function EarlyAccessModal({ open, onClose, source = "pricing" }: EarlyAcc
                         placeholder="your@email.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10 bg-white/5 border-white/15 text-white placeholder:text-white/30 focus:border-violet-500/50 focus:ring-violet-500/20 h-11"
+                        className="pl-10 bg-white/10 border-white/20 placeholder:text-white/35 focus:border-violet-500/50 focus:ring-violet-500/20 h-11"
+                        style={{ color: '#ffffff' }}
                         required
                         disabled={loading}
                       />

@@ -24,7 +24,7 @@ export function FoundersBanner() {
   };
 
   const text = IS_BETA
-    ? { title: "🚀 Early Access — Payments launching soon", sub: "Sign up now to lock in founding member pricing" }
+    ? { title: "🚀 Early Access — Premium plans accessibility launching soon", sub: "Sign up now to lock in founding member pricing" }
     : { title: "🚀 Founders Offer: Early users get special discounted pricing", sub: "Limited-time access for early adopters" };
 
   return (
