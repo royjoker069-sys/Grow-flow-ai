@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Rocket } from "lucide-react";
 import { useLocation } from "wouter";
+import { IS_BETA } from "@/config/appMode";
 
-const STORAGE_KEY = "founders_banner_dismissed";
+const STORAGE_KEY = IS_BETA ? "early_access_banner_dismissed" : "founders_banner_dismissed";
 
 export function FoundersBanner() {
   const [visible, setVisible] = useState(false);
@@ -21,6 +22,10 @@ export function FoundersBanner() {
     localStorage.setItem(STORAGE_KEY, "1");
     setVisible(false);
   };
+
+  const text = IS_BETA
+    ? { title: "🚀 Early Access — Payments launching soon", sub: "Sign up now to lock in founding member pricing" }
+    : { title: "🚀 Founders Offer: Early users get special discounted pricing", sub: "Limited-time access for early adopters" };
 
   return (
     <AnimatePresence>
@@ -45,12 +50,8 @@ export function FoundersBanner() {
               <Rocket className="w-3.5 h-3.5 text-violet-300" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white/90">
-                🚀 Founders Offer: Early users get special discounted pricing
-              </p>
-              <p className="text-xs text-white/45 mt-0.5">
-                Limited-time access for early adopters
-              </p>
+              <p className="text-sm font-semibold text-white/90">{text.title}</p>
+              <p className="text-xs text-white/45 mt-0.5">{text.sub}</p>
             </div>
             <button
               onClick={dismiss}

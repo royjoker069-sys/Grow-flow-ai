@@ -12,6 +12,7 @@ import favoritesRouter from "./favorites";
 import referralRouter from "./referral";
 import trendsRouter from "./trends";
 import improveCompetitorRouter from "./improve-competitor";
+import earlyAccessRouter from "./early-access";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(favoritesRouter);
 router.use(referralRouter);
 router.use(trendsRouter);
 router.use(improveCompetitorRouter);
+router.use(earlyAccessRouter);
 
 export default router;

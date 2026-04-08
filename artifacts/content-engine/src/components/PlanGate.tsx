@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
-import { Crown, Lock, Sparkles, AlertCircle } from "lucide-react";
+import { Crown, Lock, Sparkles, AlertCircle, Bell } from "lucide-react";
 import { Button } from "./ui/button";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { useUser } from "@clerk/react";
 import { motion } from "framer-motion";
 import { UpgradeModal } from "./UpgradeModal";
+import { EarlyAccessModal } from "./EarlyAccessModal";
+import { IS_BETA } from "@/config/appMode";
 
 const PLAN_LEVEL: Record<string, number> = { free: 0, starter: 1, pro: 2 };
 
@@ -47,6 +49,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
   const [trialLoading, setTrialLoading] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showEarlyAccessModal, setShowEarlyAccessModal] = useState(false);
 
   const fetchTrialStatus = useCallback(async () => {
     if (!toolKey || !user) return;
@@ -150,14 +153,25 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
               }
             </p>
           </div>
-          <Link href="/pricing">
+          {IS_BETA ? (
             <Button
               size="sm"
               className="shrink-0 bg-violet-600 hover:bg-violet-500 text-white text-xs px-3 py-1.5 h-auto rounded-lg"
+              onClick={() => setShowEarlyAccessModal(true)}
             >
-              Upgrade
+              <Bell className="w-3 h-3 mr-1" />
+              Get Notified
             </Button>
-          </Link>
+          ) : (
+            <Link href="/pricing">
+              <Button
+                size="sm"
+                className="shrink-0 bg-violet-600 hover:bg-violet-500 text-white text-xs px-3 py-1.5 h-auto rounded-lg"
+              >
+                Upgrade
+              </Button>
+            </Link>
+          )}
         </motion.div>
         {children}
       </TrialContext.Provider>
@@ -175,6 +189,11 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
         featureName={featureName}
         message="This feature is part of Infinity Plan — unlock to generate better content"
         targetPlan={requiredPlan}
+      />
+      <EarlyAccessModal
+        open={showEarlyAccessModal}
+        onClose={() => setShowEarlyAccessModal(false)}
+        source="plan_gate"
       />
 
       <div className="relative min-h-[60vh] rounded-2xl overflow-hidden">
@@ -198,7 +217,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
           className="relative z-10 flex items-center justify-center min-h-[60vh] p-6"
-          onClick={() => setShowUpgradeModal(true)}
+          onClick={() => IS_BETA ? setShowEarlyAccessModal(true) : setShowUpgradeModal(true)}
           style={{ cursor: "pointer" }}
         >
           <div
@@ -211,7 +230,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
               transition={{ delay: 0.1, type: "spring", stiffness: 200, damping: 15 }}
               className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto border border-violet-500/30 cursor-pointer"
               style={{ background: "linear-gradient(135deg, rgba(124,58,237,0.2), rgba(109,40,217,0.08))" }}
-              onClick={() => setShowUpgradeModal(true)}
+              onClick={() => IS_BETA ? setShowEarlyAccessModal(true) : setShowUpgradeModal(true)}
             >
               <Lock className="w-8 h-8 text-violet-400" />
             </motion.div>
@@ -239,14 +258,28 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
               transition={{ delay: 0.26 }}
               className="space-y-3"
             >
-              <Button
-                className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-violet-900/40"
-                onClick={() => setShowUpgradeModal(true)}
-              >
-                <Crown className="w-4 h-4 mr-2" />
-                Unlock {planLabel} Plan
-              </Button>
-              <p className="text-white/20 text-xs">7-day free trial · Cancel anytime</p>
+              {IS_BETA ? (
+                <Button
+                  className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-violet-900/40"
+                  onClick={() => setShowEarlyAccessModal(true)}
+                >
+                  <Bell className="w-4 h-4 mr-2" />
+                  Get Early Access
+                </Button>
+              ) : (
+                <Button
+                  className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-violet-900/40"
+                  onClick={() => setShowUpgradeModal(true)}
+                >
+                  <Crown className="w-4 h-4 mr-2" />
+                  Unlock {planLabel} Plan
+                </Button>
+              )}
+              {IS_BETA ? (
+                <p className="text-violet-400/50 text-xs">💰 Payments launching soon</p>
+              ) : (
+                <p className="text-white/20 text-xs">7-day free trial · Cancel anytime</p>
+              )}
             </motion.div>
           </div>
         </motion.div>

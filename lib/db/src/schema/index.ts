@@ -22,3 +22,4 @@ export * from "./users";
 export * from "./supportMessages";
 export * from './favorites';
 export * from './referrals';
+export * from './earlyAccessEmails';

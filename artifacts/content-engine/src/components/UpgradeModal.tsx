@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Zap, Check, Loader2, Crown, Lock, AlertCircle, Sparkles } from "lucide-react";
+import { X, Zap, Check, Loader2, Crown, Lock, AlertCircle, Sparkles, Bell, Mail, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useCreateSubscription, useVerifySubscription } from "@/hooks/useSubscription";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { IS_BETA } from "@/config/appMode";
 
 declare global { interface Window { Razorpay: any; } }
 
@@ -75,6 +77,10 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, mes
   const [purchasedPlan, setPurchasedPlan] = useState<"starter" | "pro">(
     reason === "pro_feature" ? "pro" : targetPlan
   );
+  const [betaEmail, setBetaEmail] = useState("");
+  const [betaLoading, setBetaLoading] = useState(false);
+  const [betaSuccess, setBetaSuccess] = useState(false);
+  const [betaError, setBetaError] = useState("");
   const createSub = useCreateSubscription();
   const verifySub = useVerifySubscription();
   const { toast } = useToast();
@@ -97,7 +103,34 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, mes
   const handleClose = () => {
     if (paymentState === "pending") return;
     setPaymentState("idle");
+    setBetaEmail("");
+    setBetaSuccess(false);
+    setBetaError("");
     onClose();
+  };
+
+  const handleBetaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!betaEmail.trim()) return;
+    setBetaLoading(true);
+    setBetaError("");
+    try {
+      const res = await fetch("/api/early-access/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: betaEmail.trim(), source: "upgrade_modal" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBetaError(data.error || "Something went wrong. Please try again.");
+      } else {
+        setBetaSuccess(true);
+      }
+    } catch {
+      setBetaError("Connection error. Please try again.");
+    } finally {
+      setBetaLoading(false);
+    }
   };
 
   const handleCheckout = async (forcePlan?: "starter" | "pro") => {
@@ -180,7 +213,77 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, mes
             <div className="p-6">
               <AnimatePresence mode="wait">
 
-                {paymentState === "success" ? (
+                {IS_BETA ? (
+                  <motion.div key="beta" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    <button onClick={handleClose} className="absolute top-4 right-4 p-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/5 transition-colors">
+                      <X className="w-4 h-4" />
+                    </button>
+
+                    {!betaSuccess ? (
+                      <>
+                        <div className="flex items-center gap-3 mb-5">
+                          <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center shrink-0">
+                            <Bell className="w-5 h-5 text-violet-300" />
+                          </div>
+                          <div>
+                            <h2 className="text-base font-bold text-white">Payments Launching Soon</h2>
+                            <p className="text-white/45 text-xs">GrowFlow AI is in early access</p>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl p-3.5 mb-5" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)" }}>
+                          <p className="text-sm text-white/65 leading-relaxed">
+                            🚀 Paid plans are launching soon with <strong className="text-violet-300">founding member pricing</strong> for users who join early. Get notified the moment premium unlocks.
+                          </p>
+                        </div>
+
+                        <div className="space-y-2 mb-5">
+                          {(targetPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS).slice(0, 4).map((h) => (
+                            <div key={h} className="flex items-center gap-2 text-xs text-white/55">
+                              <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                              {h}
+                            </div>
+                          ))}
+                        </div>
+
+                        <form onSubmit={handleBetaSubmit} className="space-y-2.5">
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
+                            <Input
+                              type="email"
+                              placeholder="your@email.com"
+                              value={betaEmail}
+                              onChange={(e) => setBetaEmail(e.target.value)}
+                              className="pl-10 bg-white/5 border-white/15 text-white placeholder:text-white/30 focus:border-violet-500/50 h-10"
+                              required
+                              disabled={betaLoading}
+                            />
+                          </div>
+                          {betaError && <p className="text-red-400 text-xs">{betaError}</p>}
+                          <Button
+                            type="submit"
+                            disabled={betaLoading || !betaEmail.trim()}
+                            className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-500/20 disabled:opacity-50"
+                          >
+                            {betaLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</> : "Notify Me When It Launches →"}
+                          </Button>
+                        </form>
+                        <p className="text-center text-white/25 text-xs mt-3">No spam, ever. Unsubscribe anytime.</p>
+                      </>
+                    ) : (
+                      <motion.div className="text-center py-4" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
+                        <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center mx-auto mb-4">
+                          <CheckCircle2 className="w-7 h-7 text-emerald-400" />
+                        </div>
+                        <h3 className="text-lg font-bold text-white mb-2">You're on the list! 🎉</h3>
+                        <p className="text-white/50 text-sm mb-5 leading-relaxed">We'll notify you when premium launches — with <strong className="text-violet-300">founding member pricing</strong> reserved just for you.</p>
+                        <Button onClick={handleClose} className="bg-white/10 hover:bg-white/15 border border-white/15 text-white/80 w-full">
+                          Continue Exploring Free
+                        </Button>
+                      </motion.div>
+                    )}
+                  </motion.div>
+                ) : paymentState === "success" ? (
                   <motion.div
                     key="success"
                     initial={{ opacity: 0, scale: 0.9 }}

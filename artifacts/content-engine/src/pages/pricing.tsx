@@ -6,7 +6,9 @@ import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { BuyMeCoffeeModal } from "@/components/BuyMeCoffeeModal";
 import { FoundersBanner } from "@/components/FoundersBanner";
+import { EarlyAccessModal } from "@/components/EarlyAccessModal";
 import { useToast } from "@/hooks/use-toast";
+import { IS_BETA } from "@/config/appMode";
 import {
   Check, X, Zap, Infinity as InfinityIcon, Star, ArrowLeft,
   Sparkles, TrendingUp, BarChart3, CalendarDays, Flame, Wand2,
@@ -96,6 +98,7 @@ export default function PricingPage() {
   const [billing, setBilling] = useState<BillingPeriod>("monthly");
   const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; plan: "starter" | "pro" }>({ open: false, plan: "starter" });
   const [coffeeModal, setCoffeeModal] = useState(false);
+  const [earlyAccessOpen, setEarlyAccessOpen] = useState(false);
   const { data: sub } = useSubscriptionStatus();
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -105,6 +108,10 @@ export default function PricingPage() {
   const infinityPrice = BASE_PRICES.infinity[billing];
 
   const handlePlanClick = (plan: "starter" | "pro") => {
+    if (IS_BETA) {
+      setEarlyAccessOpen(true);
+      return;
+    }
     if (!sub) {
       navigate("/sign-in");
       return;
@@ -287,9 +294,14 @@ export default function PricingPage() {
               className="w-full bg-white/10 hover:bg-white/15 border border-white/20 text-white"
               onClick={() => handlePlanClick("starter")}
             >
-              {currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
+              {IS_BETA ? "Join Early Access" : currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
+            {IS_BETA && (
+              <p className="text-center text-white/35 text-xs mt-2">
+                💰 Payments launching soon
+              </p>
+            )}
           </motion.div>
 
           {/* Infinity — Most Popular */}
@@ -356,11 +368,17 @@ export default function PricingPage() {
               className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-500/30"
               onClick={() => handlePlanClick("pro")}
             >
-              {currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
+              {IS_BETA ? "Join Early Access" : currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
-            <p className="text-center text-white/35 text-xs mt-2.5">7-day free trial · Cancel anytime</p>
-            <p className="text-center text-violet-400/60 text-[11px] mt-1">Limited early access pricing</p>
+            {IS_BETA ? (
+              <p className="text-center text-violet-400/60 text-xs mt-2.5">💰 Payments launching soon · Limited early access pricing</p>
+            ) : (
+              <>
+                <p className="text-center text-white/35 text-xs mt-2.5">7-day free trial · Cancel anytime</p>
+                <p className="text-center text-violet-400/60 text-[11px] mt-1">Limited early access pricing</p>
+              </>
+            )}
           </motion.div>
         </div>
 
@@ -486,7 +504,7 @@ export default function PricingPage() {
                   className="w-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs"
                   onClick={() => handlePlanClick("starter")}
                 >
-                  Get Creator
+                  {IS_BETA ? "Get Notified" : "Get Creator"}
                 </Button>
               </div>
               <div>
@@ -495,7 +513,7 @@ export default function PricingPage() {
                   className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs shadow-lg shadow-violet-500/20"
                   onClick={() => handlePlanClick("pro")}
                 >
-                  Get Infinity
+                  {IS_BETA ? "Get Notified" : "Get Infinity"}
                 </Button>
               </div>
             </div>
@@ -587,6 +605,11 @@ export default function PricingPage() {
         targetPlan={upgradeModal.plan}
       />
       <BuyMeCoffeeModal open={coffeeModal} onClose={() => setCoffeeModal(false)} />
+      <EarlyAccessModal
+        open={earlyAccessOpen}
+        onClose={() => setEarlyAccessOpen(false)}
+        source="pricing"
+      />
     </div>
   );
 }
