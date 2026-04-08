@@ -3,6 +3,7 @@ import { NotificationBanner } from "./NotificationBanner";
 import { NotificationPermissionModal } from "./NotificationPermissionModal";
 import { ReferralPopup } from "./ReferralPopup";
 import { FoundersBanner } from "./FoundersBanner";
+import { BetaBanner } from "./BetaBanner";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import {
@@ -388,6 +389,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <main className="md:pl-64 xl:pl-72 min-h-screen flex flex-col">
+        <BetaBanner />
         <div className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-8 xl:px-12 py-6 md:py-10 pb-24 md:pb-12">
           <NotificationBanner />
           <FoundersBanner />

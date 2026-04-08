@@ -385,6 +385,32 @@ router.post("/user/login", requireAuth, async (req: any, res): Promise<void> => 
   }
 });
 
+router.post("/subscription/activate-beta", requireAuth, async (req: any, res): Promise<void> => {
+  const { planType } = req.body as { planType?: "starter" | "pro" };
+  const effectivePlan: "starter" | "pro" = planType === "pro" ? "pro" : "starter";
+
+  const farFuture = new Date(Date.now() + 10 * 365 * 24 * 60 * 60 * 1000);
+
+  await getOrCreateUser(req.userId);
+
+  await db.update(usersTable)
+    .set({
+      subscriptionStatus: "active",
+      planType: effectivePlan,
+      trialStartDate: new Date(),
+      trialEndsAt: farFuture,
+      razorpaySubscriptionId: null,
+    })
+    .where(eq(usersTable.id, req.userId));
+
+  const planLabel = effectivePlan === "pro" ? "Infinity" : "Creator";
+  res.json({
+    success: true,
+    planType: effectivePlan,
+    message: `${planLabel} plan activated — enjoy beta access!`,
+  });
+});
+
 router.post("/subscription/webhook", async (req: any, res): Promise<void> => {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (webhookSecret) {

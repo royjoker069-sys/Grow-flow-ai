@@ -110,10 +110,6 @@ export default function PricingPage() {
   const infinityPrice = BASE_PRICES.infinity[billing];
 
   const handlePlanClick = (plan: "spark" | "starter" | "pro") => {
-    if (IS_BETA) {
-      setEarlyAccessOpen(true);
-      return;
-    }
     if (!sub) {
       navigate("/sign-in");
       return;
@@ -298,12 +294,12 @@ export default function PricingPage() {
               className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-200 hover:text-white"
               onClick={() => handlePlanClick("spark")}
             >
-              {IS_BETA ? "Join Early Access" : currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : "Get Spark"}
+              {currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : IS_BETA ? "Get Spark Free (Beta)" : "Get Spark"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA && (
               <p className="text-center text-emerald-400/40 text-xs mt-2">
-                ✨ Premium plans accessibility launching soon
+                Beta access — no payment required
               </p>
             )}
           </motion.div>
@@ -353,12 +349,12 @@ export default function PricingPage() {
               className="w-full bg-white/10 hover:bg-white/15 border border-white/20 text-white"
               onClick={() => handlePlanClick("starter")}
             >
-              {IS_BETA ? "Join Early Access" : currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
+              {currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : IS_BETA ? "Get Creator Free (Beta)" : "Start Free Trial"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA && (
               <p className="text-center text-white/35 text-xs mt-2">
-                ✨ Premium plans accessibility launching soon
+                Beta access — no payment required
               </p>
             )}
           </motion.div>
@@ -427,11 +423,11 @@ export default function PricingPage() {
               className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-500/30"
               onClick={() => handlePlanClick("pro")}
             >
-              {IS_BETA ? "Join Early Access" : currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
+              {currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : IS_BETA ? "Get Infinity Free (Beta)" : "Start Free Trial"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA ? (
-              <p className="text-center text-violet-400/60 text-xs mt-2.5">✨ Premium plans accessibility launching soon · Early access pricing</p>
+              <p className="text-center text-violet-400/60 text-xs mt-2.5">Beta access — no payment required</p>
             ) : (
               <>
                 <p className="text-center text-white/35 text-xs mt-2.5">7-day free trial · Cancel anytime</p>

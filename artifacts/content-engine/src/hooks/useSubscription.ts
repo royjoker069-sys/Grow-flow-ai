@@ -114,6 +114,23 @@ export function useRetrySubscription() {
   });
 }
 
+export function useActivateBetaPlan() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { planType: "starter" | "pro" }) => {
+      const token = await getToken();
+      return fetchWithAuth(`${BASE}/api/subscription/activate-beta`, token!, {
+        method: "POST",
+        body: JSON.stringify(params),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+    },
+  });
+}
+
 export function useCreateTipOrder() {
   const { getToken } = useAuth();
   return useMutation({
