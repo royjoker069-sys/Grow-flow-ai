@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PlanGate } from "@/components/PlanGate";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,7 @@ export default function IdeasGenerator() {
   const nicheBg = NICHE_BG[niche] || NICHE_BG.General;
 
   return (
+    <PlanGate requiredPlan="starter" featureName="Idea Generator" description="Generate 10 battle-tested content ideas with hooks, angles, and psychology — available on Starter (₹299/month) and above.">
     <div className="space-y-8 pb-16 max-w-4xl mx-auto">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
@@ -276,5 +278,6 @@ export default function IdeasGenerator() {
         )}
       </AnimatePresence>
     </div>
+    </PlanGate>
   );
 }

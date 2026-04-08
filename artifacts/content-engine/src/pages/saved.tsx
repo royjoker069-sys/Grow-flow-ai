@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { PlanGate } from "@/components/PlanGate";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -75,6 +76,7 @@ export default function Saved() {
   }
 
   return (
+    <PlanGate requiredPlan="starter" featureName="Saved Content" description="Save and revisit your favourite generated content — available on Starter (₹299/month) and above.">
     <div className="space-y-8 pb-16 max-w-4xl mx-auto">
       <div className="flex items-start justify-between">
         <div>
@@ -199,5 +201,6 @@ export default function Saved() {
         </div>
       )}
     </div>
+    </PlanGate>
   );
 }

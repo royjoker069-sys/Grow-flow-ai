@@ -4,11 +4,15 @@ import { useAuth } from "@clerk/react";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export type SubscriptionPlan = "free" | "trial" | "active" | "blocked";
+export type PlanType = "free" | "starter" | "pro";
 
 export interface SubscriptionStatus {
   plan: SubscriptionPlan;
+  planType: PlanType;
   canGenerate: boolean;
   generationsUsed: number;
+  monthlyGenerationsUsed: number;
+  generationLimit: number | null;
   trialEndsAt: string | null;
   trialDaysLeft: number | null;
   subscriptionStatus: string;
@@ -32,13 +36,15 @@ async function fetchWithAuth(url: string, token: string, options?: RequestInit) 
 }
 
 export function useSubscriptionStatus() {
-  const { getToken } = useAuth();
+  const { getToken, isSignedIn } = useAuth();
 
   return useQuery<SubscriptionStatus>({
     queryKey: ["subscription-status"],
+    enabled: !!isSignedIn,
     queryFn: async () => {
       const token = await getToken();
-      return fetchWithAuth(`${BASE}/api/subscription/status`, token!);
+      if (!token) throw new Error("Not authenticated");
+      return fetchWithAuth(`${BASE}/api/subscription/status`, token);
     },
     staleTime: 30_000,
     refetchOnWindowFocus: true,
@@ -48,9 +54,12 @@ export function useSubscriptionStatus() {
 export function useCreateSubscription() {
   const { getToken } = useAuth();
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (params: { planType: "starter" | "pro" }) => {
       const token = await getToken();
-      return fetchWithAuth(`${BASE}/api/subscription/create`, token!, { method: "POST" });
+      return fetchWithAuth(`${BASE}/api/subscription/create`, token!, {
+        method: "POST",
+        body: JSON.stringify(params),
+      });
     },
   });
 }
@@ -63,6 +72,7 @@ export function useVerifySubscription() {
       razorpay_payment_id: string;
       razorpay_subscription_id: string;
       razorpay_signature: string;
+      planType: "starter" | "pro";
     }) => {
       const token = await getToken();
       return fetchWithAuth(`${BASE}/api/subscription/verify`, token!, {

@@ -169,7 +169,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/strategy"><ProtectedRoute component={StrategyPlanner} /></Route>
           <Route path="/history"><ProtectedRoute component={History} /></Route>
           <Route path="/hooks"><ProtectedRoute component={HooksGenerator} /></Route>
-          <Route path="/pricing"><ProtectedRoute component={Pricing} /></Route>
+          <Route path="/pricing"><Pricing /></Route>
           <Route path="/support"><ProtectedRoute component={Support} /></Route>
           <Route path="/settings"><ProtectedRoute component={SettingsPage} /></Route>
           <Route path="/saved"><ProtectedRoute component={Saved} /></Route>

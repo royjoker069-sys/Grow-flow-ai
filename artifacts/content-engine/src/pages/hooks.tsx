@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PlanGate } from "@/components/PlanGate";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -60,6 +61,7 @@ export default function HooksGenerator() {
   const isLoading = generateMutation.isPending;
 
   return (
+    <PlanGate requiredPlan="starter" featureName="Viral Hooks Generator" description="Generate 10 hooks using 10 different psychological triggers — available on Starter (₹299/month) and above.">
     <div className="space-y-8 max-w-4xl mx-auto pb-16">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight mb-1.5 flex items-center gap-3">
@@ -221,5 +223,6 @@ export default function HooksGenerator() {
         )}
       </AnimatePresence>
     </div>
+    </PlanGate>
   );
 }

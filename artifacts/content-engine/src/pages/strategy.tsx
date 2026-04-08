@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PlanGate } from "@/components/PlanGate";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,7 @@ export default function StrategyPlanner() {
   }
 
   return (
+    <PlanGate requiredPlan="starter" featureName="7-Day Strategy Planner" description="Plan a full week of platform-specific, psychologically sequenced content — available on Starter (₹299/month) and above.">
     <div className="space-y-8 pb-16 max-w-4xl mx-auto">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
@@ -281,5 +283,6 @@ export default function StrategyPlanner() {
         )}
       </AnimatePresence>
     </div>
+    </PlanGate>
   );
 }

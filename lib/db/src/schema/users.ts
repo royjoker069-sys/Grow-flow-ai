@@ -6,6 +6,7 @@ export const usersTable = pgTable("users", {
   razorpayCustomerId: text("razorpay_customer_id"),
   razorpaySubscriptionId: text("razorpay_subscription_id"),
   subscriptionStatus: text("subscription_status").notNull().default("free"),
+  planType: text("plan_type").notNull().default("free"),
   trialStartDate: timestamp("trial_start_date", { withTimezone: true }),
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   emailNotifications: boolean("email_notifications").notNull().default(true),
