@@ -1,8 +1,8 @@
-# Content Engine AI
+# GrowFlow AI
 
 ## Overview
 
-A premium, mobile-first AI-powered content generation SaaS app. Converts one idea into multi-platform content (Instagram, YouTube Shorts, Twitter, LinkedIn) instantly.
+A premium, mobile-first AI-powered content generation SaaS. Converts one idea into multi-platform content (Instagram, YouTube Shorts, Twitter, LinkedIn) instantly. Branded as **GrowFlow AI** with a TrendingUp arrow logo.
 
 ## Stack
 
@@ -24,25 +24,28 @@ A premium, mobile-first AI-powered content generation SaaS app. Converts one ide
 ### Subscription Plans (3-tier)
 - **Free** — 1 generation total, basic Generate page only
 - **Starter (₹299/month)** — 50 generations/month, all features (Ideas, Strategy, Hooks, Saved, History, Download)
-- **Pro (₹499/month)** — Unlimited generations, all Starter features + Priority AI label
-- 7-day free trial on paid plans; Razorpay subscription integration
-- `planType` DB field: "free" | "starter" | "pro"; `subscriptionStatus`: "free" | "trial" | "active" | "past_due" | "canceled" | "halted"
-- `PlanGate.tsx` component gates Ideas, Strategy, Hooks, and Saved pages to Starter+ users
-- Pricing page (`/pricing`) is publicly accessible (no auth required)
+- **Pro (₹499/month)** — Unlimited generations, all Starter features + Content Calendar, Performance Insights, Viral Mode, Multi-Variation, Style Modes
+- Razorpay subscription integration; `planType` DB field: "free" | "starter" | "pro"
+- `subscriptionStatus`: "free" | "trial" | "active" | "past_due" | "canceled" | "halted"
+- `PlanGate.tsx` gates: Ideas/Strategy/Hooks/Saved to Starter+; Calendar/Insights to Pro
+- Pricing page (`/pricing`) and legal pages are publicly accessible
 
 ### Frontend (`artifacts/content-engine/`)
 - React + Vite, dark glassmorphism theme
-- Pages: Home (landing), Generate, History, Hooks Generator, Ideas, Strategy, Saved, Support, Settings, Pricing
+- **Pages**: Home (landing), Generate, History, Hooks Generator, Ideas, Strategy, Saved, Content Calendar, Performance Insights, Support, Settings, Pricing, Privacy Policy, Terms & Conditions
+- **Branding**: GrowFlow AI with `Logo.tsx` (TrendingUp arrow icon + gradient text)
+- **Home page**: Rating bar (4.8/5 ★), rotating taglines, feature grid with Pro callouts, testimonials (3 creator cards), CTA section, footer with Privacy/Terms links
+- **Generate page**: Quick Start Templates, Pro Features panel (Viral Mode, Multi-Variation, Style Modes — Pro-locked with lock icon + upgrade modal)
+- **Content Calendar** (`/calendar`): Pro-only 7-day visual calendar with platform distribution stats
+- **Performance Insights** (`/insights`): Pro-only stats dashboard (total gens, month count, streaks, style breakdown, activity chart)
+- **Privacy Policy** (`/privacy`): Public page, full privacy policy
+- **Terms & Conditions** (`/terms`): Public page, full T&C
+- **Notification system**: `NotificationBanner.tsx` (trial ending/expired/payment failed), `NotificationPermissionModal.tsx` (browser push permission prompt after 2.5s)
 - Auth: Clerk with custom sign-in/sign-up routes
 - API hooks via Orval-generated `@workspace/api-client-react`
 - Framer Motion animations throughout
-- Quick Start Templates on generate page (4 preset idea templates)
-- Cycling loading messages during generation ("Analyzing...", "Crafting hooks...", etc.)
-- Save/favorite button on generated content (heart icon), Saved page at `/saved`
-- Rating modal (localStorage-based, triggers after 3rd generation)
-- Trust footer: "Built for creators worldwide" in all authenticated pages
-- Smart error handling: offline detection, 5xx AI overload, 402 upgrade prompts
-- `PlanGate` component wraps gated pages to show upgrade prompt for Free users
+- `UpgradeModal.tsx`: Supports "limit" | "expired" | "blocked" | "pro_feature" reasons; plan selector (Starter/Pro); named feature unlock title for Pro features
+- Footer in layout: Privacy / Terms / Support links + "© GrowFlow AI"
 
 ### Backend (`artifacts/api-server/`)
 - Express 5 + Clerk middleware
@@ -53,7 +56,7 @@ A premium, mobile-first AI-powered content generation SaaS app. Converts one ide
 
 ### Database (`lib/db/`)
 - PostgreSQL via Drizzle ORM
-- Tables: `content_generations`, `users` (with `planType`, `subscriptionStatus`, Razorpay fields, notification prefs), `support_messages`, `favorites` (userId + generationId composite PK)
+- Tables: `content_generations`, `users` (with `planType`, `subscriptionStatus`, Razorpay fields, `weeklyDigest` notification pref), `support_messages`, `favorites` (userId + generationId composite PK)
 
 ## Key Commands
 
@@ -68,5 +71,7 @@ A premium, mobile-first AI-powered content generation SaaS app. Converts one ide
 - `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` — Clerk auth
 - `AI_INTEGRATIONS_OPENAI_BASE_URL`, `AI_INTEGRATIONS_OPENAI_API_KEY` — OpenAI via Replit
 - `DATABASE_URL` + PG vars — PostgreSQL
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `VITE_RAZORPAY_KEY_ID` — Razorpay payments
+- `SESSION_SECRET` — session management
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

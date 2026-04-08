@@ -409,7 +409,10 @@ export default function Generate() {
   const [regeneratingPlatform, setRegeneratingPlatform] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [upgradeReason, setUpgradeReason] = useState<"limit" | "expired" | "blocked">("limit");
+  const [upgradeReason, setUpgradeReason] = useState<"limit" | "expired" | "blocked" | "pro_feature">("limit");
+  const [proFeatureName, setProFeatureName] = useState("");
+  const [viralMode, setViralMode] = useState(false);
+  const [multiVariation, setMultiVariation] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
@@ -562,6 +565,8 @@ export default function Generate() {
         open={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
         reason={upgradeReason}
+        featureName={proFeatureName}
+        targetPlan={upgradeReason === "pro_feature" ? "pro" : "starter"}
       />
       <RatingModal open={showRatingModal} onClose={() => setShowRatingModal(false)} />
 
@@ -719,6 +724,63 @@ export default function Generate() {
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="rounded-xl border border-white/6 bg-white/[0.015] p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Crown className="w-3.5 h-3.5 text-violet-400" />
+                <span className="text-[11px] font-semibold text-white/50 uppercase tracking-widest">Pro Features</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { id: "viral", label: "Viral Mode", desc: "Max-engagement hooks", icon: "⚡" },
+                  { id: "multi", label: "Multi-Variation", desc: "Generate 3 variations", icon: "🔀" },
+                  { id: "style", label: "Style Modes", desc: "Bold, Story & more", icon: "🎨" },
+                ] as const).map(({ id, label, desc, icon }) => {
+                  const isProUser = sub?.planType === "pro" && sub?.plan === "active";
+                  const isOn = id === "viral" ? viralMode : id === "multi" ? multiVariation : false;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        if (!isProUser) {
+                          setProFeatureName(label);
+                          setUpgradeReason("pro_feature");
+                          setShowUpgradeModal(true);
+                        } else {
+                          if (id === "viral") setViralMode(v => !v);
+                          if (id === "multi") setMultiVariation(v => !v);
+                        }
+                      }}
+                      className={`relative text-left p-3 rounded-xl border transition-all duration-200 group
+                        ${isProUser && isOn
+                          ? "border-violet-500/40 bg-violet-500/10"
+                          : "border-white/6 hover:border-violet-500/20 hover:bg-violet-500/5"
+                        }
+                      `}
+                    >
+                      <div className="flex items-start justify-between mb-1">
+                        <span className="text-base">{icon}</span>
+                        {!isProUser ? (
+                          <Hash className="w-3 h-3 text-violet-500/50" />
+                        ) : isOn ? (
+                          <div className="w-3.5 h-3.5 rounded-full bg-violet-500 border border-violet-400" />
+                        ) : (
+                          <div className="w-3.5 h-3.5 rounded-full border border-white/20" />
+                        )}
+                      </div>
+                      <div className="text-xs font-semibold text-white/70">{label}</div>
+                      <div className="text-[10px] text-white/30 mt-0.5">{desc}</div>
+                      {!isProUser && (
+                        <div className="absolute inset-0 rounded-xl flex items-end justify-center pb-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-[10px] text-violet-400 font-semibold bg-[#0d0722]/90 px-2 py-0.5 rounded-full">Pro only →</span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="pt-1 flex justify-end">

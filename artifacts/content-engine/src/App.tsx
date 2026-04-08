@@ -16,6 +16,10 @@ import StrategyPlanner from "./pages/strategy";
 import Support from "./pages/support";
 import SettingsPage from "./pages/settings";
 import Saved from "./pages/saved";
+import ContentCalendar from "./pages/calendar";
+import Insights from "./pages/insights";
+import Privacy from "./pages/privacy";
+import Terms from "./pages/terms";
 import NotFound from "./pages/not-found";
 import { Layout } from "./components/layout";
 
@@ -169,10 +173,14 @@ function ClerkProviderWithRoutes() {
           <Route path="/strategy"><ProtectedRoute component={StrategyPlanner} /></Route>
           <Route path="/history"><ProtectedRoute component={History} /></Route>
           <Route path="/hooks"><ProtectedRoute component={HooksGenerator} /></Route>
+          <Route path="/calendar"><ProtectedRoute component={ContentCalendar} /></Route>
+          <Route path="/insights"><ProtectedRoute component={Insights} /></Route>
           <Route path="/pricing"><Pricing /></Route>
           <Route path="/support"><ProtectedRoute component={Support} /></Route>
           <Route path="/settings"><ProtectedRoute component={SettingsPage} /></Route>
           <Route path="/saved"><ProtectedRoute component={Saved} /></Route>
+          <Route path="/privacy"><Privacy /></Route>
+          <Route path="/terms"><Terms /></Route>
           
           <Route component={NotFound} />
         </Switch>
