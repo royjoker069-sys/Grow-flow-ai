@@ -18,7 +18,7 @@ import { SiInstagram, SiYoutube } from "react-icons/si";
 import { motion, AnimatePresence } from "framer-motion";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
-import { RatingModal, checkShouldShowRating, incrementGenCount } from "@/components/RatingModal";
+import { FeedbackModal, checkShouldShowRating, checkShouldShowFeedback, incrementGenCount } from "@/components/FeedbackModal";
 import { WeeklyReportCard } from "@/components/WeeklyReportCard";
 
 const LIVE_ACTIVITY = [
@@ -620,6 +620,7 @@ export default function Generate() {
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
+  const [ratingTrigger, setRatingTrigger] = useState("gen-3");
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const [warningDismissed, setWarningDismissed] = useState(false);
   const [generationBlockedMsg, setGenerationBlockedMsg] = useState<string | null>(null);
@@ -671,6 +672,7 @@ export default function Generate() {
         setGenerationBlockedMsg(null);
         const count = incrementGenCount();
         if (checkShouldShowRating(count)) {
+          setRatingTrigger("gen-3");
           setTimeout(() => setShowRatingModal(true), 1500);
         }
         refetchSub();
@@ -697,6 +699,9 @@ export default function Generate() {
           const msg = error?.data?.message;
           setGenerationBlockedMsg(msg || "You've reached your generation limit. Upgrade to continue.");
           refetchSub();
+          if (checkShouldShowFeedback()) {
+            setTimeout(() => { setRatingTrigger("limit-hit"); setShowRatingModal(true); }, 2500);
+          }
           return;
         }
         setGenerationBlockedMsg(null);
@@ -889,7 +894,7 @@ export default function Generate() {
         featureName={proFeatureName}
         targetPlan={upgradeReason === "pro_feature" ? "pro" : "starter"}
       />
-      <RatingModal open={showRatingModal} onClose={() => setShowRatingModal(false)} />
+      <FeedbackModal open={showRatingModal} onClose={() => setShowRatingModal(false)} trigger={ratingTrigger} />
 
       <div className="relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-1">

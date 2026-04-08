@@ -18,6 +18,7 @@ import captionRouter from "./caption";
 import dailyRouter from "./daily";
 import contentPackRouter from "./content-pack";
 import statsRouter from "./stats";
+import feedbackRouter from "./feedback";
 
 const router: IRouter = Router();
 
@@ -40,5 +41,6 @@ router.use(captionRouter);
 router.use(dailyRouter);
 router.use(contentPackRouter);
 router.use(statsRouter);
+router.use(feedbackRouter);
 
 export default router;

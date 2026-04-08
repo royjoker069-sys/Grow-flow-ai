@@ -24,3 +24,4 @@ export * from './favorites';
 export * from './referrals';
 export * from './earlyAccessEmails';
 export * from './dailyPlans';
+export * from './betaFeedback';

@@ -1,10 +1,11 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { NotificationBanner } from "./NotificationBanner";
 import { NotificationPermissionModal } from "./NotificationPermissionModal";
 import { ReferralPopup } from "./ReferralPopup";
 import { FoundersBanner } from "./FoundersBanner";
 import { BetaBanner } from "./BetaBanner";
+import { FeedbackModal, checkShouldShowFeedback } from "./FeedbackModal";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import {
@@ -31,6 +32,7 @@ import {
   User,
   Flame,
   Package2,
+  MessageSquare,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -365,6 +367,22 @@ export function Layout({ children }: { children: ReactNode }) {
   const { signOut } = useClerk();
   const { user } = useUser();
   const { data: sub } = useSubscriptionStatus();
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackTrigger, setFeedbackTrigger] = useState("manual");
+  const sessionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!checkShouldShowFeedback()) return;
+    sessionTimerRef.current = setTimeout(() => {
+      if (!checkShouldShowFeedback()) return;
+      setFeedbackTrigger("session-10min");
+      setShowFeedback(true);
+    }, 10 * 60 * 1000);
+    return () => {
+      if (sessionTimerRef.current) clearTimeout(sessionTimerRef.current);
+    };
+  }, [user]);
 
   const isPro = sub?.planType === "pro" && sub?.plan === "active";
 
@@ -483,6 +501,24 @@ export function Layout({ children }: { children: ReactNode }) {
       </nav>
       <NotificationPermissionModal />
       <ReferralPopup />
+
+      {user && (
+        <>
+          <button
+            onClick={() => { setFeedbackTrigger("manual"); setShowFeedback(true); }}
+            className="fixed bottom-20 md:bottom-6 right-4 z-40 flex items-center gap-2 px-3 py-2 rounded-full border border-white/10 text-white/50 hover:text-white/80 hover:border-violet-500/40 hover:bg-violet-500/10 transition-all text-xs font-medium"
+            style={{ background: "rgba(10,4,28,0.85)", backdropFilter: "blur(12px)" }}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            Share Feedback
+          </button>
+          <FeedbackModal
+            open={showFeedback}
+            onClose={() => setShowFeedback(false)}
+            trigger={feedbackTrigger}
+          />
+        </>
+      )}
     </div>
   );
 }
