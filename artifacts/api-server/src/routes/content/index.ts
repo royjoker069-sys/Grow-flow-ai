@@ -210,23 +210,33 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   const { idea, contentType, tone } = parsed.data;
   const niche = typeof req.body.niche === "string" ? req.body.niche : "General";
 
-  const content = await generateContentWithAI(idea, contentType, tone, niche);
+  let content: any;
+  try {
+    content = await generateContentWithAI(idea, contentType, tone, niche);
+  } catch (err: any) {
+    res.status(503).json({ error: "AI is temporarily unavailable. Please try again in a moment." });
+    return;
+  }
 
-  const [generation] = await db
-    .insert(contentGenerationsTable)
-    .values({
-      userId: req.userId,
-      idea,
-      contentType,
-      tone,
-      content,
-    })
-    .returning();
+  try {
+    const [generation] = await db
+      .insert(contentGenerationsTable)
+      .values({
+        userId: req.userId,
+        idea,
+        contentType,
+        tone,
+        content,
+      })
+      .returning();
 
-  res.json(GenerateContentResponse.parse({
-    ...generation,
-    createdAt: generation.createdAt.toISOString(),
-  }));
+    res.json(GenerateContentResponse.parse({
+      ...generation,
+      createdAt: generation.createdAt.toISOString(),
+    }));
+  } catch (err: any) {
+    res.status(500).json({ error: "Failed to save generation. Please try again." });
+  }
 });
 
 router.post("/content/variations", requireAuth, async (req: any, res): Promise<void> => {
@@ -240,23 +250,33 @@ router.post("/content/variations", requireAuth, async (req: any, res): Promise<v
 
   const variationPrompt = `Create a COMPLETELY DIFFERENT angle on this idea: "${idea}". Different hook style, different structure, different perspective. Surprise me.`;
 
-  const content = await generateContentWithAI(variationPrompt, contentType, tone);
+  let content: any;
+  try {
+    content = await generateContentWithAI(variationPrompt, contentType, tone);
+  } catch (err: any) {
+    res.status(503).json({ error: "AI is temporarily unavailable. Please try again in a moment." });
+    return;
+  }
 
-  const [generation] = await db
-    .insert(contentGenerationsTable)
-    .values({
-      userId: req.userId,
-      idea,
-      contentType,
-      tone,
-      content,
-    })
-    .returning();
+  try {
+    const [generation] = await db
+      .insert(contentGenerationsTable)
+      .values({
+        userId: req.userId,
+        idea,
+        contentType,
+        tone,
+        content,
+      })
+      .returning();
 
-  res.json(GenerateVariationsResponse.parse({
-    ...generation,
-    createdAt: generation.createdAt.toISOString(),
-  }));
+    res.json(GenerateVariationsResponse.parse({
+      ...generation,
+      createdAt: generation.createdAt.toISOString(),
+    }));
+  } catch (err: any) {
+    res.status(500).json({ error: "Failed to save variation. Please try again." });
+  }
 });
 
 router.get("/content/history", requireAuth, async (req: any, res): Promise<void> => {

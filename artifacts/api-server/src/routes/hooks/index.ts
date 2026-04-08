@@ -66,36 +66,40 @@ ${patternsInstructions}
 Return ONLY a JSON array of 10 strings. No markdown, no code blocks, no explanations:
 ["hook1", "hook2", "hook3", "hook4", "hook5", "hook6", "hook7", "hook8", "hook9", "hook10"]`;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-5.2",
-    max_completion_tokens: 3000,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-  });
-
-  const rawContent = response.choices[0]?.message?.content ?? "[]";
-
-  let hooks: string[];
   try {
-    hooks = JSON.parse(rawContent);
-    if (!Array.isArray(hooks)) hooks = [];
-  } catch {
-    const arrayMatch = rawContent.match(/\[[\s\S]*\]/);
-    hooks = arrayMatch ? JSON.parse(arrayMatch[0]) : [];
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 3000,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    });
+
+    const rawContent = response.choices[0]?.message?.content ?? "[]";
+
+    let hooks: string[];
+    try {
+      hooks = JSON.parse(rawContent);
+      if (!Array.isArray(hooks)) hooks = [];
+    } catch {
+      const arrayMatch = rawContent.match(/\[[\s\S]*\]/);
+      hooks = arrayMatch ? JSON.parse(arrayMatch[0]) : [];
+    }
+
+    const hooksWithTypes = hooks.map((hook, i) => ({
+      hook,
+      type: HOOK_PATTERNS[i]?.type ?? "Hook",
+    }));
+
+    if (req.trialMode) {
+      await consumeToolTrial(req.userId, "hooks");
+    }
+
+    res.json({ hooks, hooksWithTypes });
+  } catch (err: any) {
+    res.status(503).json({ error: "AI is temporarily unavailable. Please try again in a moment." });
   }
-
-  const hooksWithTypes = hooks.map((hook, i) => ({
-    hook,
-    type: HOOK_PATTERNS[i]?.type ?? "Hook",
-  }));
-
-  if (req.trialMode) {
-    await consumeToolTrial(req.userId, "hooks");
-  }
-
-  res.json({ hooks, hooksWithTypes });
 });
 
 export default router;
