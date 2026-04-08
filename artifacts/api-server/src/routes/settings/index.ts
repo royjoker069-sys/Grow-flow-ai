@@ -23,17 +23,19 @@ router.get("/settings", requireAuth, async (req: any, res): Promise<void> => {
     notifications: {
       emailNotifications: user?.emailNotifications ?? true,
       productUpdates: user?.productUpdates ?? true,
+      weeklyDigest: user?.weeklyDigest ?? true,
       marketingEmails: user?.marketingEmails ?? false,
     },
   });
 });
 
 router.patch("/settings/notifications", requireAuth, async (req: any, res): Promise<void> => {
-  const { emailNotifications, productUpdates, marketingEmails } = req.body;
+  const { emailNotifications, productUpdates, weeklyDigest, marketingEmails } = req.body;
 
   const updates: Record<string, boolean> = {};
   if (typeof emailNotifications === "boolean") updates.emailNotifications = emailNotifications;
   if (typeof productUpdates === "boolean") updates.productUpdates = productUpdates;
+  if (typeof weeklyDigest === "boolean") updates.weeklyDigest = weeklyDigest;
   if (typeof marketingEmails === "boolean") updates.marketingEmails = marketingEmails;
 
   await db

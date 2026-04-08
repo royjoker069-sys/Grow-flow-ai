@@ -5,7 +5,7 @@ import { useSubscriptionStatus } from "@/hooks/useSubscription";
 
 const PLAN_LEVEL: Record<string, number> = { free: 0, starter: 1, pro: 2 };
 
-export function planLevel(planType?: string): number {
+function planLevel(planType?: string): number {
   return PLAN_LEVEL[planType ?? "free"] ?? 0;
 }
 

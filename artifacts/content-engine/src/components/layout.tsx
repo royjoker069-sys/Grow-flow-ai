@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import { NotificationBanner } from "./NotificationBanner";
+import { NotificationPermissionModal } from "./NotificationPermissionModal";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import { 
@@ -203,6 +205,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* Main Content */}
       <main className="flex-1 md:ml-60 p-4 md:p-8 max-w-6xl mx-auto w-full pb-24 md:pb-8">
+        <NotificationBanner />
         {children}
         <footer className="mt-16 pt-6 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-white/20 text-xs">
@@ -234,6 +237,7 @@ export function Layout({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+      <NotificationPermissionModal />
     </div>
   );
 }

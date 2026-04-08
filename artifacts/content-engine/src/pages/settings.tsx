@@ -15,6 +15,7 @@ import { format } from "date-fns";
 interface NotificationPrefs {
   emailNotifications: boolean;
   productUpdates: boolean;
+  weeklyDigest: boolean;
   marketingEmails: boolean;
 }
 
@@ -127,8 +128,10 @@ export default function SettingsPage() {
   const [prefs, setPrefs] = useState<NotificationPrefs>({
     emailNotifications: true,
     productUpdates: true,
+    weeklyDigest: true,
     marketingEmails: false,
   });
+  const [browserNotifPermission, setBrowserNotifPermission] = useState<NotificationPermission>("default");
   const [prefsSaving, setPrefsSaving] = useState(false);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
 
@@ -146,7 +149,26 @@ export default function SettingsPage() {
         setPrefsLoaded(true);
       })
       .catch(() => setPrefsLoaded(true));
+
+    if (typeof Notification !== "undefined") {
+      setBrowserNotifPermission(Notification.permission);
+    }
   }, []);
+
+  async function requestBrowserNotif() {
+    if (typeof Notification === "undefined") return;
+    const result = await Notification.requestPermission();
+    setBrowserNotifPermission(result);
+    if (result === "granted") {
+      toast({ title: "Notifications on!", description: "We'll ping you for trial alerts and weekly wins." });
+      try {
+        new Notification("You're in! 🎉", {
+          body: "We'll let you know when your trial is ending and drop weekly tips your way.",
+          icon: "/favicon.ico",
+        });
+      } catch {}
+    }
+  }
 
   async function updatePref(key: keyof NotificationPrefs, value: boolean) {
     const updated = { ...prefs, [key]: value };
@@ -339,26 +361,63 @@ export default function SettingsPage() {
             </div>
           ) : (
             <>
+              {/* Browser notification control */}
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/6">
+                <div className="flex items-start gap-3">
+                  <Bell className="w-4 h-4 mt-0.5 shrink-0 text-violet-400" />
+                  <div>
+                    <p className="text-white/80 text-sm font-medium">Browser Notifications</p>
+                    <p className="text-white/35 text-xs mt-0.5 leading-relaxed">
+                      {browserNotifPermission === "granted"
+                        ? "You're all set — we'll ping you for trial alerts and important updates."
+                        : browserNotifPermission === "denied"
+                        ? "Blocked in your browser settings. Allow it from your browser's address bar."
+                        : "Get pinged when your trial is ending, payment fails, or we drop something new."}
+                    </p>
+                  </div>
+                </div>
+                {browserNotifPermission === "granted" ? (
+                  <span className="text-emerald-400 text-xs font-semibold whitespace-nowrap mt-1">Enabled ✓</span>
+                ) : browserNotifPermission === "denied" ? (
+                  <span className="text-white/20 text-xs whitespace-nowrap mt-1">Blocked</span>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={requestBrowserNotif}
+                    className="bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/20 hover:border-violet-500/30 text-xs h-7 px-3 rounded-lg font-medium shrink-0"
+                  >
+                    Enable
+                  </Button>
+                )}
+              </div>
+
               {[
                 {
                   key: "emailNotifications" as const,
                   label: "Account Emails",
-                  desc: "Important account updates, security alerts, and billing notifications",
+                  desc: "Billing receipts, security alerts, and important account updates — you probably want these on.",
                   icon: Shield,
                   iconColor: "text-blue-400",
                 },
                 {
+                  key: "weeklyDigest" as const,
+                  label: "Weekly Content Digest",
+                  desc: "Every Monday, a quick note on how your content's doing and a nudge to keep the momentum going.",
+                  icon: Mail,
+                  iconColor: "text-emerald-400",
+                },
+                {
                   key: "productUpdates" as const,
                   label: "Product Updates",
-                  desc: "New features, improvements, and platform announcements",
+                  desc: "When we ship new features or improvements, we'll let you know. No fluff, just the good stuff.",
                   icon: Zap,
                   iconColor: "text-violet-400",
                 },
                 {
                   key: "marketingEmails" as const,
-                  label: "Marketing & Tips",
-                  desc: "Content creation tips, success stories, and promotional offers",
-                  icon: Mail,
+                  label: "Tips & Inspiration",
+                  desc: "Occasional content creation tips, creator stories, and ideas to spark your next post.",
+                  icon: Bell,
                   iconColor: "text-amber-400",
                 },
               ].map(({ key, label, desc, icon: Icon, iconColor }) => (

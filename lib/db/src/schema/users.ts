@@ -11,6 +11,7 @@ export const usersTable = pgTable("users", {
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   emailNotifications: boolean("email_notifications").notNull().default(true),
   productUpdates: boolean("product_updates").notNull().default(true),
+  weeklyDigest: boolean("weekly_digest").notNull().default(true),
   marketingEmails: boolean("marketing_emails").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
