@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { eq, desc, count, sql } from "drizzle-orm";
-import { db, contentGenerationsTable } from "@workspace/db";
+import { db, contentGenerationsTable, usersTable } from "@workspace/db";
 import {
   GenerateContentBody,
   GenerateVariationsBody,
@@ -116,6 +116,40 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   const parsed = GenerateContentBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId));
+  if (!user) {
+    await db.insert(usersTable).values({ id: req.userId }).onConflictDoNothing();
+  }
+
+  const [genCount] = await db
+    .select({ count: count() })
+    .from(contentGenerationsTable)
+    .where(eq(contentGenerationsTable.userId, req.userId));
+  const generationsUsed = Number(genCount?.count ?? 0);
+
+  const now = new Date();
+  const status = user?.subscriptionStatus ?? "free";
+  let canGenerate = false;
+  if (status === "active") {
+    canGenerate = true;
+  } else if (status === "trial" && user?.trialEndsAt && new Date(user.trialEndsAt) > now) {
+    canGenerate = true;
+  } else if ((status === "free" || !user) && generationsUsed < 1) {
+    canGenerate = true;
+  }
+
+  if (!canGenerate) {
+    res.status(402).json({
+      error: "upgrade_required",
+      message: status === "trial"
+        ? "Your trial has expired. Subscribe to continue generating."
+        : "You've used your 1 free generation. Upgrade to unlock unlimited access.",
+      plan: status,
+      generationsUsed,
+    });
     return;
   }
 

@@ -10,10 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter,
-  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp
+  Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown
 } from "lucide-react";
 import { SiInstagram, SiYoutube } from "react-icons/si";
 import { motion, AnimatePresence } from "framer-motion";
+import { UpgradeModal } from "@/components/UpgradeModal";
+import { useSubscriptionStatus } from "@/hooks/useSubscription";
 
 const formSchema = z.object({
   idea: z.string().min(5, "Idea must be at least 5 characters"),
@@ -378,12 +380,23 @@ export default function Generate() {
   const [generatedContent, setGeneratedContent] = useState<any>(null);
   const [regeneratingPlatform, setRegeneratingPlatform] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<"limit" | "expired" | "blocked">("limit");
   const { toast } = useToast();
+  const { data: sub } = useSubscriptionStatus();
 
   const generateMutation = useGenerateContent({
     mutation: {
       onSuccess: (data) => setGeneratedContent(data),
-      onError: () => toast({ variant: "destructive", title: "Generation failed", description: "Please try again." })
+      onError: (error: any) => {
+        if (error?.status === 402 || error?.data?.error === "upgrade_required") {
+          const plan = error?.data?.plan;
+          setUpgradeReason(plan === "trial" ? "expired" : "limit");
+          setShowUpgradeModal(true);
+          return;
+        }
+        toast({ variant: "destructive", title: "Generation failed", description: "Please try again." });
+      }
     }
   });
 
@@ -451,12 +464,49 @@ export default function Generate() {
   const isLoading = generateMutation.isPending;
   const platforms: Platform[] = ["instagram", "youtube", "twitter", "linkedin"];
 
+  const isLimited = sub && !sub.canGenerate;
+
   return (
     <div className="space-y-8 pb-16">
+      <UpgradeModal
+        open={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        reason={upgradeReason}
+      />
+
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">Generate Content</h1>
         <p className="text-white/50 text-sm">One idea → four platforms, fully optimized.</p>
       </div>
+
+      {isLimited && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-xl border border-violet-500/25 bg-violet-500/8 px-5 py-4 flex items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3">
+            <Crown className="w-5 h-5 text-violet-400 flex-shrink-0" />
+            <div>
+              <p className="text-violet-200 font-semibold text-sm">
+                {sub.plan === "trial" ? "Your trial has expired" : "Free generation used"}
+              </p>
+              <p className="text-violet-300/60 text-xs mt-0.5">
+                {sub.plan === "trial"
+                  ? "Your 7-day trial ended. Subscribe to keep generating."
+                  : "You've used your 1 free generation. Upgrade for unlimited access."}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shrink-0 shadow-lg shadow-violet-900/40"
+            onClick={() => setShowUpgradeModal(true)}
+          >
+            <Zap className="w-3.5 h-3.5 mr-1.5" /> Upgrade
+          </Button>
+        </motion.div>
+      )}
 
       <div
         className="rounded-2xl border border-white/8 p-5 md:p-6"
@@ -541,18 +591,29 @@ export default function Generate() {
             </div>
 
             <div className="pt-1 flex justify-end">
-              <Button
-                type="submit"
-                size="lg"
-                disabled={isLoading}
-                className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
-              >
-                {isLoading ? (
-                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
-                ) : (
-                  <><Sparkles className="w-4 h-4 mr-2" /> Generate Campaign</>
-                )}
-              </Button>
+              {isLimited ? (
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
+                >
+                  <Crown className="w-4 h-4 mr-2" /> Upgrade to Generate
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={isLoading}
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
+                >
+                  {isLoading ? (
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
+                  ) : (
+                    <><Sparkles className="w-4 h-4 mr-2" /> Generate Campaign</>
+                  )}
+                </Button>
+              )}
             </div>
           </form>
         </Form>
