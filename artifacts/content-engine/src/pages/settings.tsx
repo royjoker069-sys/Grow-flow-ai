@@ -279,7 +279,7 @@ export default function SettingsPage() {
       />
 
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
           <Settings className="w-7 h-7 text-white/60" />
           Settings
         </h1>

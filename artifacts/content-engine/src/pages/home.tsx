@@ -212,20 +212,20 @@ export default function Home() {
         />
       </div>
 
-      <nav className="relative z-10 flex items-center justify-between px-6 py-5 max-w-7xl mx-auto">
-        <Logo size="md" />
+      <nav className="relative z-10 flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 max-w-7xl mx-auto">
+        <Logo size="sm" />
         <div className="hidden md:flex items-center gap-8 text-sm text-white/50">
           <Link href="/pricing"><span className="hover:text-white/80 transition-colors cursor-pointer">Pricing</span></Link>
           <Link href="/support"><span className="hover:text-white/80 transition-colors cursor-pointer">Support</span></Link>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link href="/sign-in">
-            <span className="text-sm font-medium text-white/50 hover:text-white/80 cursor-pointer transition-colors px-3 py-2">
+            <span className="hidden sm:inline text-sm font-medium text-white/50 hover:text-white/80 cursor-pointer transition-colors px-3 py-2">
               Sign In
             </span>
           </Link>
           <Link href="/sign-up">
-            <Button className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold rounded-full px-5 shadow-lg shadow-violet-900/40">
+            <Button className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold rounded-full px-4 sm:px-5 text-sm shadow-lg shadow-violet-900/40">
               Get Started Free
             </Button>
           </Link>

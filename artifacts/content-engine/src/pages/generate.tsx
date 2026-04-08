@@ -690,8 +690,8 @@ export default function Generate() {
       <div className="relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-1">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1">Generate Content</h1>
-            <p className="text-white/45 text-sm">One idea → four platforms, fully optimized.</p>
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-1">Generate Content</h1>
+            <p className="text-white/45 text-sm md:text-base">One idea → four platforms, fully optimized.</p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {[
@@ -786,7 +786,7 @@ export default function Generate() {
 
       <div className="relative z-10">
       <div
-        className="rounded-2xl border border-violet-500/15 p-5 md:p-6 relative overflow-hidden"
+        className="rounded-2xl border border-violet-500/15 p-5 md:p-6 lg:p-8 relative overflow-hidden"
         style={{
           background: "linear-gradient(135deg, rgba(124,58,237,0.1) 0%, rgba(255,255,255,0.03) 100%)",
           backdropFilter: "blur(20px)",

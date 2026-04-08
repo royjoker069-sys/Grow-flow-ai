@@ -67,7 +67,7 @@ function HooksGeneratorInner() {
   return (
     <div className="space-y-8 max-w-4xl mx-auto pb-16">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight mb-1.5 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight mb-1.5 flex items-center gap-3">
           <Zap className="w-7 h-7 text-purple-400" />
           Viral Hook Generator
         </h1>

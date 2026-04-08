@@ -87,7 +87,7 @@ export default function ContentCalendar() {
       <div className="space-y-8 pb-16">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight mb-1.5 flex items-center gap-3">
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight mb-1.5 flex items-center gap-3">
               <CalendarDays className="w-7 h-7 text-violet-400" />
               Content Calendar
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-r from-violet-600/20 to-purple-600/20 border border-violet-500/25 text-violet-300">

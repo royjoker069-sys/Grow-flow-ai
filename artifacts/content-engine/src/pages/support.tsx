@@ -75,7 +75,7 @@ export default function Support() {
   return (
     <div className="space-y-8 pb-16 max-w-3xl mx-auto">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
           <HelpCircle className="w-7 h-7 text-blue-400" />
           Support
         </h1>

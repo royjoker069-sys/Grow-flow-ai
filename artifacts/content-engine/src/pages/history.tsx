@@ -183,8 +183,8 @@ export default function History() {
   return (
     <div className="space-y-8 pb-16">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5">History</h1>
-        <p className="text-white/50 text-sm">Your past campaigns. Reuse or regenerate with one click.</p>
+        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-1.5">History</h1>
+        <p className="text-white/50 text-sm md:text-base">Your past campaigns. Reuse or regenerate with one click.</p>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

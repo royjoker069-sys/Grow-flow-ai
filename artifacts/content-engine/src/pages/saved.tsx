@@ -80,7 +80,7 @@ export default function Saved() {
     <div className="space-y-8 pb-16 max-w-4xl mx-auto">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
+          <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
             <Heart className="w-7 h-7 text-pink-400" />
             Saved Content
           </h1>

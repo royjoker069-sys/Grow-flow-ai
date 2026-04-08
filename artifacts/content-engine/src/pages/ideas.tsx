@@ -94,17 +94,17 @@ function IdeasGeneratorInner() {
   }
 
   return (
-    <div className="space-y-8 pb-16 max-w-4xl mx-auto">
+    <div className="space-y-8 pb-16">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
-          <Lightbulb className="w-7 h-7 text-yellow-400" />
+        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
+          <Lightbulb className="w-7 h-7 lg:w-9 lg:h-9 text-yellow-400" />
           Idea Generator
         </h1>
-        <p className="text-white/50 text-sm">Get 10 battle-tested content ideas with hooks, angles, and the psychology behind each one.</p>
+        <p className="text-white/50 text-sm md:text-base">Get 10 battle-tested content ideas with hooks, angles, and the psychology behind each one.</p>
       </div>
 
       <div
-        className="rounded-2xl border border-white/8 p-5 md:p-6 space-y-5"
+        className="rounded-2xl border border-white/8 p-5 md:p-6 lg:p-8 space-y-5"
         style={{
           background: "linear-gradient(135deg, rgba(234,179,8,0.06) 0%, rgba(255,255,255,0.02) 100%)",
           backdropFilter: "blur(20px)",
