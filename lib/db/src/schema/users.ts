@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, jsonb } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("users", {
   id: text("id").primaryKey(),
@@ -9,6 +9,9 @@ export const usersTable = pgTable("users", {
   planType: text("plan_type").notNull().default("free"),
   trialStartDate: timestamp("trial_start_date", { withTimezone: true }),
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+  toolTrials: jsonb("tool_trials").$type<Record<string, number>>().default({}),
+  deviceId: text("device_id"),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   emailNotifications: boolean("email_notifications").notNull().default(true),
   productUpdates: boolean("product_updates").notNull().default(true),
   weeklyDigest: boolean("weekly_digest").notNull().default(true),

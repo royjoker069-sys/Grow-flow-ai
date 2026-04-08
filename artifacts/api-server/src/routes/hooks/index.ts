@@ -1,20 +1,9 @@
 import { Router, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
 import { GenerateHooksBody, GenerateHooksResponse } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { requireAuth, requirePlanOrTrial, consumeToolTrial } from "../../middlewares/planMiddleware";
 
 const router: IRouter = Router();
-
-const requireAuth = (req: any, res: any, next: any) => {
-  const auth = getAuth(req);
-  const userId = auth?.sessionClaims?.userId || auth?.userId;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  req.userId = userId;
-  next();
-};
 
 const HOOK_PATTERNS = [
   { type: "CURIOSITY GAP", instruction: "Create an open loop that can only be resolved by consuming the content. Tease what they don't know yet without revealing it. Example format: 'The reason [most people fail at X] has nothing to do with [what they think].'" },
@@ -29,10 +18,10 @@ const HOOK_PATTERNS = [
   { type: "COUNTERINTUITIVE TRUTH", instruction: "Reveal the truth that runs completely opposite to conventional wisdom. Make them question what they thought they knew. Example format: 'The [thing everyone does] is exactly what's [keeping them stuck / slowing them down].'" },
 ];
 
-router.post("/hooks/generate", requireAuth, async (req: any, res): Promise<void> => {
+router.post("/hooks/generate", requireAuth, requirePlanOrTrial("hooks"), async (req: any, res): Promise<void> => {
   const parsed = GenerateHooksBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: "Invalid request data." });
     return;
   }
 
@@ -101,6 +90,10 @@ Return ONLY a JSON array of 10 strings. No markdown, no code blocks, no explanat
     hook,
     type: HOOK_PATTERNS[i]?.type ?? "Hook",
   }));
+
+  if (req.trialMode) {
+    await consumeToolTrial(req.userId, "hooks");
+  }
 
   res.json({ hooks, hooksWithTypes });
 });

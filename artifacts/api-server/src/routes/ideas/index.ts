@@ -1,19 +1,8 @@
 import { Router, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { requireAuth, requirePlanOrTrial, consumeToolTrial } from "../../middlewares/planMiddleware";
 
 const router: IRouter = Router();
-
-const requireAuth = (req: any, res: any, next: any) => {
-  const auth = getAuth(req);
-  const userId = auth?.sessionClaims?.userId || auth?.userId;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  req.userId = userId;
-  next();
-};
 
 const CONTENT_PATTERNS = [
   "Do This Not That",
@@ -38,7 +27,7 @@ const nicheContextMap: Record<string, string> = {
   General: "general content creation, personal brand, social media growth",
 };
 
-router.post("/ideas/generate", requireAuth, async (req: any, res): Promise<void> => {
+router.post("/ideas/generate", requireAuth, requirePlanOrTrial("ideas"), async (req: any, res): Promise<void> => {
   const { niche = "General", goal = "grow my audience" } = req.body;
 
   const nicheContext = nicheContextMap[niche] || nicheContextMap["General"];
@@ -106,10 +95,13 @@ Return ONLY this exact JSON (no markdown, no code blocks):
       parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { ideas: [] };
     }
 
+    if (req.trialMode) {
+      await consumeToolTrial(req.userId, "ideas");
+    }
+
     res.json({ ideas: parsed.ideas ?? [] });
   } catch (err: any) {
-    console.error("Ideas generation error:", err);
-    res.status(500).json({ error: "Failed to generate ideas" });
+    res.status(500).json({ error: "Failed to generate ideas. Please try again." });
   }
 });
 

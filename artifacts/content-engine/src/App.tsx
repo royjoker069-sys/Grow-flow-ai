@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useLoginTracking } from "./hooks/useLoginTracking";
 import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { queryClient } from "./lib/queryClient";
@@ -64,6 +65,11 @@ function SignUpPage() {
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
     </AuthBackground>
   );
+}
+
+function LoginTracker() {
+  useLoginTracking();
+  return null;
 }
 
 function ClerkQueryClientCacheInvalidator() {
@@ -163,6 +169,7 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
+        <LoginTracker />
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />

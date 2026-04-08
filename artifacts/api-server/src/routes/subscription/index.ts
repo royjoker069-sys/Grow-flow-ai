@@ -3,6 +3,7 @@ import { getAuth } from "@clerk/express";
 import { eq, count, gte, and } from "drizzle-orm";
 import { db, usersTable, contentGenerationsTable } from "@workspace/db";
 import crypto from "crypto";
+import { FREE_TRIALS_PER_TOOL, isPaidOrTrial, consumeToolTrial } from "../../middlewares/planMiddleware";
 
 const router: IRouter = Router();
 
@@ -307,6 +308,62 @@ router.post("/subscription/retry", requireAuth, async (req: any, res): Promise<v
     .where(eq(usersTable.id, req.userId));
 
   res.json({ success: true, planType: previousPlan });
+});
+
+router.get("/trial/status", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId));
+    if (!user) {
+      res.json({ ideas: 0, strategy: 0, hooks: 0, limit: FREE_TRIALS_PER_TOOL, isPaid: false });
+      return;
+    }
+    const toolTrials = (user.toolTrials as Record<string, number>) ?? {};
+    res.json({
+      ideas: toolTrials["ideas"] ?? 0,
+      strategy: toolTrials["strategy"] ?? 0,
+      hooks: toolTrials["hooks"] ?? 0,
+      limit: FREE_TRIALS_PER_TOOL,
+      isPaid: isPaidOrTrial(user),
+    });
+  } catch {
+    res.status(500).json({ error: "Failed to fetch trial status." });
+  }
+});
+
+router.post("/trial/use", requireAuth, async (req: any, res): Promise<void> => {
+  const { toolKey } = req.body as { toolKey?: string };
+  if (!toolKey || !["ideas", "strategy", "hooks"].includes(toolKey)) {
+    res.status(400).json({ error: "Invalid tool key." });
+    return;
+  }
+  try {
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId));
+    if (!user) { res.status(404).json({ error: "User not found." }); return; }
+
+    if (isPaidOrTrial(user)) {
+      res.json({ used: FREE_TRIALS_PER_TOOL, limit: FREE_TRIALS_PER_TOOL, isPaid: true });
+      return;
+    }
+
+    const newCount = await consumeToolTrial(req.userId, toolKey);
+    res.json({ used: newCount, limit: FREE_TRIALS_PER_TOOL, isPaid: false });
+  } catch {
+    res.status(500).json({ error: "Failed to record trial usage." });
+  }
+});
+
+router.post("/user/login", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const { deviceId, email } = req.body as { deviceId?: string; email?: string };
+    const updates: any = { lastLoginAt: new Date() };
+    if (deviceId) updates.deviceId = deviceId;
+    if (email) updates.email = email;
+
+    await db.update(usersTable).set(updates).where(eq(usersTable.id, req.userId));
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: "Failed to update login info." });
+  }
 });
 
 router.post("/subscription/webhook", async (req: any, res): Promise<void> => {

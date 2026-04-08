@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
-import { Crown, Lock, Sparkles } from "lucide-react";
+import { Crown, Lock, Sparkles, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { useUser } from "@clerk/react";
@@ -12,7 +12,18 @@ function planLevel(planType?: string): number {
   return PLAN_LEVEL[planType ?? "free"] ?? 0;
 }
 
-const TrialContext = createContext<{ useOneTrial: () => void }>({ useOneTrial: () => {} });
+interface TrialStatus {
+  used: number;
+  limit: number;
+  isPaid: boolean;
+}
+
+interface TrialCtx {
+  useOneTrial: () => void;
+  trialsLeft: number;
+}
+
+const TrialContext = createContext<TrialCtx>({ useOneTrial: () => {}, trialsLeft: 0 });
 
 export function useTrialAction() {
   return useContext(TrialContext);
@@ -28,29 +39,49 @@ interface PlanGateProps {
 }
 
 export function PlanGate({ requiredPlan, featureName, description, toolKey, freeTrials = 0, children }: PlanGateProps) {
-  const { data: sub, isLoading } = useSubscriptionStatus();
+  const { data: sub, isLoading: subLoading } = useSubscriptionStatus();
   const { user } = useUser();
-  const storageKey = toolKey && user ? `gf_trial_${toolKey}_${user.id}` : null;
 
-  const getUsed = () => {
-    if (!storageKey) return 0;
-    return parseInt(localStorage.getItem(storageKey) ?? "0", 10);
-  };
+  const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
+  const [trialLoading, setTrialLoading] = useState(false);
 
-  const [trialsUsed, setTrialsUsed] = useState<number>(0);
+  const fetchTrialStatus = useCallback(async () => {
+    if (!toolKey || !user) return;
+    setTrialLoading(true);
+    try {
+      const res = await fetch("/api/trial/status", { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        const used = data[toolKey] ?? 0;
+        setTrialStatus({ used, limit: data.limit ?? 3, isPaid: data.isPaid ?? false });
+      }
+    } catch {
+    } finally {
+      setTrialLoading(false);
+    }
+  }, [toolKey, user]);
 
   useEffect(() => {
-    if (storageKey) setTrialsUsed(getUsed());
-  }, [storageKey]);
+    fetchTrialStatus();
+  }, [fetchTrialStatus]);
 
-  const useOneTrial = () => {
-    if (!storageKey) return;
-    const next = getUsed() + 1;
-    localStorage.setItem(storageKey, String(next));
-    setTrialsUsed(next);
-  };
+  const useOneTrial = useCallback(async () => {
+    if (!toolKey) return;
+    try {
+      const res = await fetch("/api/trial/use", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ toolKey }),
+      });
+      if (res.ok) {
+        await fetchTrialStatus();
+      }
+    } catch {
+    }
+  }, [toolKey, fetchTrialStatus]);
 
-  if (isLoading) {
+  if (subLoading || trialLoading) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-violet-500/30 border-t-violet-500 animate-spin" />
@@ -61,16 +92,21 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
   const userLevel = planLevel(sub?.planType);
   const required = PLAN_LEVEL[requiredPlan] ?? 1;
 
-  if (userLevel >= required) {
-    return <TrialContext.Provider value={{ useOneTrial }}>{children}</TrialContext.Provider>;
+  if (userLevel >= required || trialStatus?.isPaid) {
+    return (
+      <TrialContext.Provider value={{ useOneTrial, trialsLeft: freeTrials }}>
+        {children}
+      </TrialContext.Provider>
+    );
   }
 
+  const trialsUsed = trialStatus?.used ?? 0;
   const trialsLeft = Math.max(0, freeTrials - trialsUsed);
   const hasFreeAccess = freeTrials > 0 && trialsLeft > 0;
 
   if (hasFreeAccess) {
     return (
-      <TrialContext.Provider value={{ useOneTrial }}>
+      <TrialContext.Provider value={{ useOneTrial, trialsLeft }}>
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}

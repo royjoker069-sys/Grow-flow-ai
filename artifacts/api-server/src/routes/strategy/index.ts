@@ -1,23 +1,12 @@
 import { Router, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { requireAuth, requirePlanOrTrial, consumeToolTrial } from "../../middlewares/planMiddleware";
 
 const router: IRouter = Router();
 
-const requireAuth = (req: any, res: any, next: any) => {
-  const auth = getAuth(req);
-  const userId = auth?.sessionClaims?.userId || auth?.userId;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  req.userId = userId;
-  next();
-};
-
 const DAY_LABELS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-router.post("/strategy/generate", requireAuth, async (req: any, res): Promise<void> => {
+router.post("/strategy/generate", requireAuth, requirePlanOrTrial("strategy"), async (req: any, res): Promise<void> => {
   const { niche = "General", goal = "grow my audience and establish authority" } = req.body;
 
   const systemPrompt = `You are a senior content strategist who creates 7-day execution plans for ${niche} creators. Your strategies are used by creators who have grown from 0 to 100K+ followers.
@@ -91,10 +80,13 @@ Return ONLY this exact JSON (no markdown, no code blocks):
       parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { plan: [] };
     }
 
+    if (req.trialMode) {
+      await consumeToolTrial(req.userId, "strategy");
+    }
+
     res.json({ plan: parsed.plan ?? [] });
   } catch (err: any) {
-    console.error("Strategy generation error:", err);
-    res.status(500).json({ error: "Failed to generate strategy" });
+    res.status(500).json({ error: "Failed to generate strategy. Please try again." });
   }
 });
 

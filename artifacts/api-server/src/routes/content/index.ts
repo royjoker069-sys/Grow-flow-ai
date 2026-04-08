@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
-import { eq, desc, count, sql } from "drizzle-orm";
+import { eq, desc, count, sql, and, gte } from "drizzle-orm";
 import { db, contentGenerationsTable, usersTable } from "@workspace/db";
 import {
   GenerateContentBody,
@@ -174,14 +174,23 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   const generationsUsed = Number(genCount?.count ?? 0);
 
   const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const [monthlyGenCountRow] = await db
+    .select({ count: count() })
+    .from(contentGenerationsTable)
+    .where(and(eq(contentGenerationsTable.userId, req.userId), gte(contentGenerationsTable.createdAt, monthStart)));
+  const monthlyGenerationsUsed = Number(monthlyGenCountRow?.count ?? 0);
+
   const status = user?.subscriptionStatus ?? "free";
   let canGenerate = false;
   if (status === "active") {
-    canGenerate = true;
+    const planType = user?.planType ?? "free";
+    canGenerate = planType === "starter" ? monthlyGenerationsUsed < 50 : true;
   } else if (status === "trial" && user?.trialEndsAt && new Date(user.trialEndsAt) > now) {
-    canGenerate = true;
-  } else if ((status === "free" || !user) && generationsUsed < 1) {
-    canGenerate = true;
+    const planType = user?.planType ?? "starter";
+    canGenerate = planType === "starter" ? monthlyGenerationsUsed < 50 : true;
+  } else if (status === "free" || !user) {
+    canGenerate = generationsUsed < 3;
   }
 
   if (!canGenerate) {
@@ -189,7 +198,9 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
       error: "upgrade_required",
       message: status === "trial"
         ? "Your trial has expired. Subscribe to continue generating."
-        : "You've used your 1 free generation. Upgrade to unlock unlimited access.",
+        : status === "active" && user?.planType === "starter" && monthlyGenerationsUsed >= 50
+          ? "You've reached your 50 generations/month limit. Upgrade to Infinity for unlimited access."
+          : "You've used your 3 free generations. Upgrade to continue.",
       plan: status,
       generationsUsed,
     });
