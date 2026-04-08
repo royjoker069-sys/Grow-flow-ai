@@ -19,6 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 import { RatingModal, checkShouldShowRating, incrementGenCount } from "@/components/RatingModal";
+import { WeeklyReportCard } from "@/components/WeeklyReportCard";
 
 const LIVE_ACTIVITY = [
   { name: "Priya S.", action: "generated a Viral post", platform: "Instagram", time: "2s ago", color: "text-pink-400" },
@@ -910,6 +911,8 @@ export default function Generate() {
 
         <div className="h-px bg-gradient-to-r from-violet-500/30 via-purple-500/20 to-transparent mt-3" />
       </div>
+
+      <WeeklyReportCard />
 
       <div className="relative z-10">
         <p className="text-[10px] text-white/30 uppercase tracking-widest font-semibold mb-3">Quick Start Templates</p>

@@ -17,6 +17,7 @@ import bioRouter from "./bio";
 import captionRouter from "./caption";
 import dailyRouter from "./daily";
 import contentPackRouter from "./content-pack";
+import statsRouter from "./stats";
 
 const router: IRouter = Router();
 
@@ -38,5 +39,6 @@ router.use(bioRouter);
 router.use(captionRouter);
 router.use(dailyRouter);
 router.use(contentPackRouter);
+router.use(statsRouter);
 
 export default router;
