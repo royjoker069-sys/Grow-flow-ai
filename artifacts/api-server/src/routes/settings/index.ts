@@ -46,6 +46,34 @@ router.patch("/settings/notifications", requireAuth, async (req: any, res): Prom
   res.json({ success: true });
 });
 
+router.get("/settings/preferences", requireAuth, async (req: any, res): Promise<void> => {
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId));
+
+  res.json({
+    niche: user?.niche ?? null,
+    tonePreference: user?.tonePreference ?? null,
+    platformPreference: user?.platformPreference ?? null,
+  });
+});
+
+router.patch("/settings/preferences", requireAuth, async (req: any, res): Promise<void> => {
+  const { niche, tonePreference, platformPreference } = req.body;
+
+  const updates: Record<string, string | null> = {};
+  if (typeof niche === "string" || niche === null) updates.niche = niche || null;
+  if (typeof tonePreference === "string" || tonePreference === null) updates.tonePreference = tonePreference || null;
+  if (typeof platformPreference === "string" || platformPreference === null) updates.platformPreference = platformPreference || null;
+
+  if (Object.keys(updates).length > 0) {
+    await db
+      .update(usersTable)
+      .set(updates)
+      .where(eq(usersTable.id, req.userId));
+  }
+
+  res.json({ success: true });
+});
+
 router.delete("/settings/account", requireAuth, async (req: any, res): Promise<void> => {
   try {
     await db.delete(contentGenerationsTable).where(eq(contentGenerationsTable.userId, req.userId));

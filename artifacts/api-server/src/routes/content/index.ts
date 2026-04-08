@@ -30,7 +30,7 @@ const requireAuth = (req: any, res: any, next: any) => {
   next();
 };
 
-async function generateContentWithAI(idea: string, contentType: string, tone: string, niche: string = "General") {
+async function generateContentWithAI(idea: string, contentType: string, tone: string, niche: string = "General", platformPreference: string = "") {
   const contentTypeInstructions: Record<string, string> = {
     Educational: `FORMAT — Educational/Framework: Teach one transformative concept that changes HOW the audience thinks, not just what they do. Use the "hidden truth" structure: expose what's wrong with common advice → reveal the better mental model → show the exact application. Ground everything in firsthand experience, not recycled theory. Each step must be actionable TODAY.`,
     Story: `FORMAT — Story/Experience: Use the "cinematic drop" structure — open IN the middle of the most dramatic moment (don't set up the scene, DROP into it). Then: what the situation was → the exact mistake made → the turning point → the specific result with real numbers or observable outcomes. The reader should feel like they're watching it happen, not being told about it.`,
@@ -113,9 +113,14 @@ LINKEDIN POST:
 ✓ Every claim needs evidence: a number, a timeframe, or a specific outcome
 ✓ Write for ONE person's exact situation, not a demographic`;
 
+  const platformHint = platformPreference && platformPreference !== "All"
+    ? `PLATFORM PRIORITY — The user's preferred platform is ${platformPreference}. Give special depth and quality to the ${platformPreference} section — it is most important to this creator.`
+    : "";
+
   const userPrompt = `${contentTypeInstructions[contentType] || ""}
 ${toneInstructions[tone] || ""}
 ${nicheAdaptation[niche] || ""}
+${platformHint}
 
 TOPIC: "${idea}"
 
@@ -244,9 +249,17 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   const { idea, contentType, tone } = parsed.data;
   const niche = typeof req.body.niche === "string" ? req.body.niche : "General";
 
+  const freshUser = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).then(r => r[0]);
+  const savedNiche = freshUser?.niche ?? null;
+  const savedTone = freshUser?.tonePreference ?? null;
+  const savedPlatform = freshUser?.platformPreference ?? null;
+  const resolvedNiche = niche !== "General" ? niche : (savedNiche ?? niche);
+  const resolvedTone = savedTone && savedTone !== tone ? savedTone : tone;
+  const resolvedPlatform = savedPlatform ?? "";
+
   let content: any;
   try {
-    content = await generateContentWithAI(idea, contentType, tone, niche);
+    content = await generateContentWithAI(idea, contentType, resolvedTone, resolvedNiche, resolvedPlatform);
   } catch (err: any) {
     res.status(503).json({ error: "AI is temporarily unavailable. Please try again in a moment." });
     return;

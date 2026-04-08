@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -622,6 +622,8 @@ export default function Generate() {
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const [warningDismissed, setWarningDismissed] = useState(false);
   const [generationBlockedMsg, setGenerationBlockedMsg] = useState<string | null>(null);
+  const [savedPrefs, setSavedPrefs] = useState<{ niche: string | null; tonePreference: string | null; platformPreference: string | null } | null>(null);
+  const prefsLoadedRef = useRef(false);
   const { toast } = useToast();
   const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
 
@@ -645,6 +647,19 @@ export default function Generate() {
       } catch {}
     }
   }, [sub]);
+
+  useEffect(() => {
+    if (prefsLoadedRef.current) return;
+    prefsLoadedRef.current = true;
+    fetch("/api/settings/preferences")
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && (data.niche || data.tonePreference || data.platformPreference)) {
+          setSavedPrefs(data);
+        }
+      })
+      .catch(() => null);
+  }, []);
 
   const generateMutation = useGenerateContent({
     mutation: {
@@ -908,6 +923,20 @@ export default function Generate() {
             ))}
           </div>
         </div>
+
+        {savedPrefs && (savedPrefs.niche || savedPrefs.tonePreference || savedPrefs.platformPreference) && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-violet-500/20 bg-violet-500/8 text-[11px] text-violet-300/80 font-medium"
+          >
+            <Sparkles className="w-3 h-3 text-violet-400" />
+            Based on your previous content style
+            {savedPrefs.niche && <span className="text-violet-300/60">· {savedPrefs.niche}</span>}
+            {savedPrefs.tonePreference && <span className="text-violet-300/60">· {savedPrefs.tonePreference}</span>}
+          </motion.div>
+        )}
 
         <div className="h-px bg-gradient-to-r from-violet-500/30 via-purple-500/20 to-transparent mt-3" />
       </div>

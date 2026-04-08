@@ -21,6 +21,9 @@ export const usersTable = pgTable("users", {
   hasSeenReferralPopup: boolean("has_seen_referral_popup").notNull().default(false),
   currentStreak: integer("current_streak").notNull().default(0),
   lastStreakDate: text("last_streak_date"),
+  niche: text("niche"),
+  tonePreference: text("tone_preference"),
+  platformPreference: text("platform_preference"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -10,7 +10,7 @@ import { UpgradeModal } from "@/components/UpgradeModal";
 import {
   Settings, User, CreditCard, Bell, AlertTriangle,
   Loader2, Crown, Zap, Shield, Mail,
-  Trash2, X, RefreshCcw, Gift, Copy, Check, Users,
+  Trash2, X, RefreshCcw, Gift, Copy, Check, Users, Sliders,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -20,6 +20,15 @@ interface NotificationPrefs {
   weeklyDigest: boolean;
   marketingEmails: boolean;
 }
+
+interface ContentPrefs {
+  niche: string;
+  tonePreference: string;
+  platformPreference: string;
+}
+
+const TONE_OPTIONS = ["", "Casual", "Professional", "Humorous", "Inspirational", "Educational"];
+const PLATFORM_OPTIONS = ["", "Instagram", "YouTube", "Twitter", "LinkedIn", "All"];
 
 function ToggleSwitch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
@@ -152,6 +161,14 @@ export default function SettingsPage() {
   const [prefsSaving, setPrefsSaving] = useState(false);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
 
+  const [contentPrefs, setContentPrefs] = useState<ContentPrefs>({
+    niche: "",
+    tonePreference: "",
+    platformPreference: "",
+  });
+  const [contentPrefsSaving, setContentPrefsSaving] = useState(false);
+  const [contentPrefsLoaded, setContentPrefsLoaded] = useState(false);
+
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -170,10 +187,43 @@ export default function SettingsPage() {
       })
       .catch(() => setPrefsLoaded(true));
 
+    fetch("/api/settings/preferences")
+      .then(r => r.json())
+      .then(data => {
+        setContentPrefs({
+          niche: data.niche ?? "",
+          tonePreference: data.tonePreference ?? "",
+          platformPreference: data.platformPreference ?? "",
+        });
+        setContentPrefsLoaded(true);
+      })
+      .catch(() => setContentPrefsLoaded(true));
+
     if (typeof Notification !== "undefined") {
       setBrowserNotifPermission(Notification.permission);
     }
   }, []);
+
+  async function saveContentPrefs() {
+    setContentPrefsSaving(true);
+    try {
+      const res = await fetch("/api/settings/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          niche: contentPrefs.niche || null,
+          tonePreference: contentPrefs.tonePreference || null,
+          platformPreference: contentPrefs.platformPreference || null,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      toast({ title: "Preferences saved!", description: "Your content style will be applied automatically." });
+    } catch {
+      toast({ variant: "destructive", title: "Failed to save preferences" });
+    } finally {
+      setContentPrefsSaving(false);
+    }
+  }
 
   async function requestBrowserNotif() {
     if (typeof Notification === "undefined") return;
@@ -405,6 +455,82 @@ export default function SettingsPage() {
                 className="text-red-400/70 hover:text-red-400 hover:bg-red-500/10 border border-white/8 hover:border-red-500/20 text-xs rounded-lg shrink-0"
               >
                 {cancelLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Cancel"}
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Content Preferences */}
+      <section className="rounded-2xl border border-white/8 overflow-hidden" style={{ background: "rgba(255,255,255,0.02)" }}>
+        <div className="px-5 py-4 border-b border-white/6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-white/40" />
+            <h2 className="text-white/80 font-semibold text-sm">Content Preferences</h2>
+          </div>
+          {contentPrefsSaving && <Loader2 className="w-3.5 h-3.5 text-white/30 animate-spin" />}
+        </div>
+        <div className="p-5 space-y-5">
+          <p className="text-white/40 text-xs leading-relaxed">
+            Set your default content style. The AI will automatically personalize generated content based on these preferences.
+          </p>
+          {!contentPrefsLoaded ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="space-y-1.5">
+                  <div className="h-3 w-20 bg-white/5 rounded animate-pulse" />
+                  <div className="h-10 w-full bg-white/3 rounded-xl animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-white/60 text-xs font-medium">Your Niche</label>
+                <input
+                  type="text"
+                  value={contentPrefs.niche}
+                  onChange={e => setContentPrefs(p => ({ ...p, niche: e.target.value }))}
+                  placeholder="e.g. Fitness, Finance, Tech, Marketing..."
+                  className="w-full bg-black/20 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-violet-500/40 focus:ring-1 focus:ring-violet-500/20"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-white/60 text-xs font-medium">Default Tone</label>
+                <select
+                  value={contentPrefs.tonePreference}
+                  onChange={e => setContentPrefs(p => ({ ...p, tonePreference: e.target.value }))}
+                  className="w-full bg-black/20 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/40 focus:ring-1 focus:ring-violet-500/20 appearance-none"
+                >
+                  <option value="" className="bg-[#0f0a1e]">Select your preferred tone</option>
+                  {TONE_OPTIONS.filter(t => t !== "").map(t => (
+                    <option key={t} value={t} className="bg-[#0f0a1e]">{t}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-white/60 text-xs font-medium">Preferred Platform</label>
+                <select
+                  value={contentPrefs.platformPreference}
+                  onChange={e => setContentPrefs(p => ({ ...p, platformPreference: e.target.value }))}
+                  className="w-full bg-black/20 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/40 focus:ring-1 focus:ring-violet-500/20 appearance-none"
+                >
+                  <option value="" className="bg-[#0f0a1e]">Select your preferred platform</option>
+                  {PLATFORM_OPTIONS.filter(p => p !== "").map(p => (
+                    <option key={p} value={p} className="bg-[#0f0a1e]">{p}</option>
+                  ))}
+                </select>
+              </div>
+              <Button
+                onClick={saveContentPrefs}
+                disabled={contentPrefsSaving}
+                className="w-full bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl text-sm disabled:opacity-50 transition-all"
+              >
+                {contentPrefsSaving ? (
+                  <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> Saving...</>
+                ) : (
+                  "Save Preferences"
+                )}
               </Button>
             </div>
           )}
