@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -623,12 +624,14 @@ export default function Generate() {
   const [ratingTrigger, setRatingTrigger] = useState("gen-3");
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const [warningDismissed, setWarningDismissed] = useState(false);
+  const [sparkNudgeDismissed, setSparkNudgeDismissed] = useState(false);
   const [generationBlockedMsg, setGenerationBlockedMsg] = useState<string | null>(null);
   const [savedPrefs, setSavedPrefs] = useState<{ niche: string | null; tonePreference: string | null; platformPreference: string | null } | null>(null);
   const prefsLoadedRef = useRef(false);
   const [showPostGenNudge, setShowPostGenNudge] = useState(false);
   const { toast } = useToast();
   const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
+  const [, navigate] = useLocation();
 
   const isFreeUser = sub && sub.planType === "free" && sub.plan === "free";
   const isSparkUser = sub && sub.planType === "spark" && (sub.plan === "active" || sub.plan === "trial");
@@ -636,6 +639,8 @@ export default function Generate() {
   const generationsUsed = sub?.monthlyGenerationsUsed ?? 0;
   const generationLimit = sub?.generationLimit ?? 3;
   const showMidLimitWarning = isFreeUser && !warningDismissed && generationsUsed === 2 && sub?.canGenerate;
+  const sparkLimit = isSparkUser ? (sub?.generationLimit ?? 15) : 15;
+  const showSparkLowUsageNudge = isSparkUser && !sparkNudgeDismissed && generationsUsed >= 10 && sub?.canGenerate;
 
   useEffect(() => {
     if (!sub) return;
@@ -1009,6 +1014,45 @@ export default function Generate() {
                 </Button>
                 <button
                   onClick={() => setWarningDismissed(true)}
+                  className="text-amber-400/40 hover:text-amber-400/70 transition-colors p-1"
+                  aria-label="Dismiss"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showSparkLowUsageNudge && (
+          <motion.div
+            key="spark-low-usage-nudge"
+            initial={{ opacity: 0, y: -8, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: -8, height: 0 }}
+            transition={{ duration: 0.25 }}
+            className="relative z-10 overflow-hidden"
+          >
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-amber-200 font-semibold text-sm leading-tight">Running low — upgrade to Creator and never stop creating</p>
+                  <p className="text-amber-300/60 text-xs mt-0.5">You've used {generationsUsed}/{sparkLimit} this month</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shadow-lg shadow-violet-900/40 transition-transform hover:scale-[1.03] active:scale-[0.99]"
+                  onClick={() => navigate("/pricing")}
+                >
+                  Upgrade to Creator
+                </Button>
+                <button
+                  onClick={() => setSparkNudgeDismissed(true)}
                   className="text-amber-400/40 hover:text-amber-400/70 transition-colors p-1"
                   aria-label="Dismiss"
                 >

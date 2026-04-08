@@ -12,7 +12,8 @@ import { IS_BETA } from "@/config/appMode";
 import {
   Check, X, Zap, Infinity as InfinityIcon, Star, ArrowLeft,
   Sparkles, TrendingUp, BarChart3, CalendarDays, Flame, Wand2,
-  Coffee, Shield, Clock, ChevronRight, Crown
+  Coffee, Shield, Clock, ChevronRight, Crown, Lock, AlertTriangle,
+  DollarSign
 } from "lucide-react";
 
 type BillingPeriod = "monthly" | "quarterly" | "biannual" | "yearly";
@@ -317,7 +318,8 @@ export default function PricingPage() {
                 <span className="text-4xl font-black text-emerald-100">₹99</span>
                 <span className="text-white/40 text-sm">/ mo</span>
               </div>
-              <p className="text-white/40 text-[11px] mt-1">Monthly only · No lock-in</p>
+              <p className="text-emerald-400/70 text-[11px] mt-1 font-medium">= ₹6.6 per post</p>
+              <p className="text-white/40 text-[11px] mt-0.5">Monthly only · No lock-in</p>
               <p className="text-white/55 text-sm mt-1">For creators just getting started</p>
             </div>
 
@@ -339,13 +341,19 @@ export default function PricingPage() {
               <div className="pt-2 border-t border-emerald-500/10 mt-1">
                 <p className="text-emerald-400/60 text-xs">✦ Perfect to try before upgrading</p>
               </div>
+              <div className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 flex items-start gap-2 mt-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-amber-300/80 text-[11px] leading-relaxed">
+                  At 3 posts/week, 15 generations lasts just 5 days.
+                </p>
+              </div>
             </div>
 
             <Button
               className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-200 hover:text-white"
               onClick={() => handlePlanClick("spark")}
             >
-              {IS_BETA ? "Activate Free During Beta" : currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : "Get Spark"}
+              {IS_BETA ? "Activate Free During Beta" : currentPlan === "spark" && sub?.plan === "active" ? "Current Plan" : "Get Spark →"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA && (
@@ -360,14 +368,22 @@ export default function PricingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="rounded-2xl border border-white/15 bg-white/[0.04] p-6 flex flex-col"
+            className="relative rounded-2xl border border-blue-500/30 bg-gradient-to-b from-blue-950/20 to-violet-950/20 p-6 flex flex-col"
           >
-            <div className="mb-6">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-violet-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-lg">
+                <Star className="w-3.5 h-3.5" />
+                BEST VALUE
+              </span>
+            </div>
+
+            <div className="mb-6 mt-2">
               <p className="text-xs font-semibold tracking-widest uppercase text-violet-400 mb-2">Creator</p>
               <div className="flex items-baseline gap-1">
                 <span className="text-4xl font-black">₹{creatorPrice}</span>
                 <span className="text-white/40 text-sm">/ mo</span>
               </div>
+              <p className="text-blue-400/80 text-[11px] mt-1 font-medium">= ₹5 per post · 24% cheaper than Spark</p>
               {billing !== "monthly" && (
                 <p className="text-white/40 text-xs mt-1">
                   ₹{BILLING_TOTALS.creator[billing]} billed {billingLabel(billing)}
@@ -378,7 +394,7 @@ export default function PricingPage() {
               <p className="text-white/50 text-sm mt-1">For growing creators</p>
             </div>
 
-            <div className="space-y-2.5 flex-1 mb-6">
+            <div className="space-y-2.5 flex-1 mb-4">
               {[
                 "50 content generations / month",
                 "All 4 platforms",
@@ -394,13 +410,34 @@ export default function PricingPage() {
                   <span className="text-white/75 text-sm">{f}</span>
                 </div>
               ))}
+
+              <div className="pt-3 border-t border-white/8 mt-1 space-y-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/25 mb-2">Unlock more with Infinity</p>
+                {[
+                  { icon: Flame, label: "Viral Score™", color: "text-orange-400/60" },
+                  { icon: Wand2, label: "AI Writing Styles", color: "text-violet-400/60" },
+                  { icon: Sparkles, label: "Multi-Variation Output", color: "text-pink-400/60" },
+                ].map(({ icon: Icon, label, color }) => (
+                  <div key={label} className="flex items-center gap-2 opacity-60">
+                    <Lock className="w-3 h-3 text-white/20 shrink-0" />
+                    <Icon className={`w-3 h-3 ${color} shrink-0`} />
+                    <span className="text-white/35 text-xs line-through">{label}</span>
+                  </div>
+                ))}
+                <button
+                  onClick={() => handlePlanClick("pro")}
+                  className="mt-1 text-[11px] text-violet-400 hover:text-violet-300 transition-colors flex items-center gap-1 font-medium"
+                >
+                  Unlock with Infinity →
+                </button>
+              </div>
             </div>
 
             <Button
-              className="w-full bg-white/10 hover:bg-white/15 border border-white/20 text-white"
+              className="w-full bg-gradient-to-r from-blue-600/70 to-violet-600/70 hover:from-blue-500/80 hover:to-violet-500/80 border border-violet-500/30 text-white"
               onClick={() => handlePlanClick("starter")}
             >
-              {IS_BETA ? "Activate Free During Beta" : currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
+              {IS_BETA ? "Activate Free During Beta" : currentPlan === "starter" && sub?.plan === "active" ? "Current Plan" : "Go Unlimited →"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA && (
@@ -474,7 +511,7 @@ export default function PricingPage() {
               className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-500/30"
               onClick={() => handlePlanClick("pro")}
             >
-              {IS_BETA ? "Activate Free During Beta" : currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : "Start Free Trial"}
+              {IS_BETA ? "Activate Free During Beta" : currentPlan === "pro" && sub?.plan === "active" ? "Current Plan" : "Unlock Everything →"}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
             {IS_BETA ? (
@@ -487,6 +524,37 @@ export default function PricingPage() {
             )}
           </motion.div>
         </div>
+
+        {/* ROI Anchor Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="mb-16 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/30 to-purple-950/20 p-6 md:p-8"
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <DollarSign className="w-4 h-4 text-violet-400" />
+            <p className="text-xs font-bold uppercase tracking-widest text-violet-400">What ₹249 actually gets you</p>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-bold mb-6 text-white">
+            Creator pays for itself in one post.
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-red-400/70 mb-2">The old way</p>
+              <p className="text-3xl font-black text-red-300 mb-1">₹5,000–₹15,000</p>
+              <p className="text-white/50 text-sm">A freelance content writer for 50 pieces. Slow turnaround, inconsistent quality, and it's still just one platform.</p>
+            </div>
+            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-400/70 mb-2">With Creator</p>
+              <p className="text-3xl font-black text-emerald-300 mb-1">₹249</p>
+              <p className="text-white/50 text-sm">50 pieces of content across Instagram, YouTube, Twitter & LinkedIn. Instant. Optimized. Ready to post.</p>
+            </div>
+          </div>
+          <p className="text-center text-white/35 text-xs mt-5">
+            That's <span className="text-emerald-400 font-semibold">20–60× cheaper</span> than outsourcing — with better consistency.
+          </p>
+        </motion.div>
 
         {/* Why Infinity Section */}
         <motion.div
