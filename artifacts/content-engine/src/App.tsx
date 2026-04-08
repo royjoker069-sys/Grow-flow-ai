@@ -24,6 +24,8 @@ import Privacy from "./pages/privacy";
 import Terms from "./pages/terms";
 import NotFound from "./pages/not-found";
 import ImproveCompetitorContent from "./pages/improve";
+import BioGenerator from "./pages/bio";
+import CaptionEnhancer from "./pages/caption";
 import { Layout } from "./components/layout";
 
 const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -246,6 +248,8 @@ function ClerkProviderWithRoutes() {
           <Route path="/history"><ProtectedRoute component={History} /></Route>
           <Route path="/hooks"><ProtectedRoute component={HooksGenerator} /></Route>
           <Route path="/improve"><ProtectedRoute component={ImproveCompetitorContent} /></Route>
+          <Route path="/bio"><ProtectedRoute component={BioGenerator} /></Route>
+          <Route path="/caption"><ProtectedRoute component={CaptionEnhancer} /></Route>
           <Route path="/calendar"><ProtectedRoute component={ContentCalendar} /></Route>
           <Route path="/insights"><ProtectedRoute component={Insights} /></Route>
           <Route path="/pricing"><Pricing /></Route>

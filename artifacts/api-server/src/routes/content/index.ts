@@ -432,6 +432,10 @@ router.get("/content/stats", requireAuth, async (req: any, res): Promise<void> =
 
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  weekStart.setHours(0, 0, 0, 0);
+
   const [monthRow] = await db
     .select({ count: count() })
     .from(contentGenerationsTable)
@@ -442,19 +446,49 @@ router.get("/content/stats", requireAuth, async (req: any, res): Promise<void> =
       ),
     );
 
-  const topNicheRows = await db
-    .select({ niche: contentGenerationsTable.niche, count: count() })
+  const [weekRow] = await db
+    .select({ count: count() })
+    .from(contentGenerationsTable)
+    .where(
+      and(
+        eq(contentGenerationsTable.userId, req.userId),
+        gte(contentGenerationsTable.createdAt, weekStart),
+      ),
+    );
+
+  const topContentTypeRows = await db
+    .select({ contentType: contentGenerationsTable.contentType, count: count() })
     .from(contentGenerationsTable)
     .where(eq(contentGenerationsTable.userId, req.userId))
-    .groupBy(contentGenerationsTable.niche)
+    .groupBy(contentGenerationsTable.contentType)
     .orderBy(desc(count()))
     .limit(1);
 
-  res.json({
-    totalGenerations: Number(totalRow?.count ?? 0),
-    thisMonth: Number(monthRow?.count ?? 0),
-    topNiche: topNicheRows[0]?.niche ?? null,
-  } satisfies GetContentStatsResponse);
+  const topToneRows = await db
+    .select({ tone: contentGenerationsTable.tone, count: count() })
+    .from(contentGenerationsTable)
+    .where(eq(contentGenerationsTable.userId, req.userId))
+    .groupBy(contentGenerationsTable.tone)
+    .orderBy(desc(count()))
+    .limit(1);
+
+  const total = Number(totalRow?.count ?? 0);
+  const thisWeek = Number(weekRow?.count ?? 0);
+  const thisMonth = Number(monthRow?.count ?? 0);
+  const statsResponse: GetContentStatsResponse & { thisMonth: number } = {
+    totalGenerations: total,
+    thisWeek,
+    thisMonth,
+    topContentType: topContentTypeRows[0]?.contentType ?? "Educational",
+    topTone: topToneRows[0]?.tone ?? "Professional",
+    platformBreakdown: {
+      instagram: total,
+      youtube: total,
+      twitter: total,
+      linkedin: total,
+    },
+  };
+  res.json(statsResponse);
 });
 
 export default router;

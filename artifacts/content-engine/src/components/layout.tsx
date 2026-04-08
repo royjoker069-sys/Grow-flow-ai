@@ -27,6 +27,7 @@ import {
   Sparkles,
   TrendingUp,
   Swords,
+  User,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -44,6 +45,8 @@ const NAV_GROUPS = [
       { path: "/trends", label: "Trend Engine", icon: TrendingUp },
       { path: "/hooks", label: "Viral Hooks", icon: MessageSquareQuote },
       { path: "/improve", label: "Improve Competitor", icon: Swords },
+      { path: "/bio", label: "Bio Generator", icon: User },
+      { path: "/caption", label: "Caption Enhancer", icon: Wand2 },
     ],
   },
   {
@@ -98,6 +101,12 @@ function PlanPill({ plan, planType }: { plan?: string; planType?: string }) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gradient-to-r from-violet-500/20 to-purple-500/20 text-violet-200 border border-violet-400/25">
           <Crown className="w-2.5 h-2.5" /> Infinity
+        </span>
+      );
+    if (planType === "spark")
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/20">
+          <Zap className="w-2.5 h-2.5" /> Spark
         </span>
       );
     return (

@@ -625,7 +625,8 @@ export default function Generate() {
   const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
 
   const isFreeUser = sub && sub.planType === "free" && sub.plan === "free";
-  const isCreatorUser = sub && sub.planType === "starter" && (sub.plan === "active" || sub.plan === "trial");
+  const isSparkUser = sub && sub.planType === "spark" && (sub.plan === "active" || sub.plan === "trial");
+  const isCreatorUser = sub && (sub.planType === "starter" || sub.planType === "spark") && (sub.plan === "active" || sub.plan === "trial");
   const generationsUsed = sub?.monthlyGenerationsUsed ?? 0;
   const generationLimit = sub?.generationLimit ?? 3;
   const showMidLimitWarning = isFreeUser && !warningDismissed && generationsUsed === 2 && sub?.canGenerate;

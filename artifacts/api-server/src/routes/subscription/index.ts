@@ -38,9 +38,20 @@ async function getOrCreateUser(userId: string, email?: string) {
 
 function computePlan(user: any, totalGenerations: number, monthlyGenerations: number) {
   const now = new Date();
-  const planType = (user.planType || "free") as "free" | "starter" | "pro";
+  const planType = (user.planType || "free") as "free" | "spark" | "starter" | "pro";
 
   if (user.subscriptionStatus === "active") {
+    if (planType === "spark") {
+      const canGen = monthlyGenerations < 15;
+      return {
+        plan: "active" as const,
+        planType: "spark" as const,
+        canGenerate: canGen,
+        trialDaysLeft: null,
+        generationLimit: 15,
+        monthlyGenerationsUsed: monthlyGenerations,
+      };
+    }
     if (planType === "starter") {
       const canGen = monthlyGenerations < 50;
       return {

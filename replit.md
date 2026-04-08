@@ -21,11 +21,12 @@ A premium, mobile-first AI-powered content generation SaaS. Converts one idea in
 
 ## Architecture
 
-### Subscription Plans (3-tier)
+### Subscription Plans (4-tier)
 - **Explorer (Free)** — 3 free trials per tool (all features accessible as trials)
+- **Spark (₹99/month)** — 15 generations/month; monthly only, no discounts; `planType="spark"` in DB
 - **Creator (₹249/month)** — 50 generations/month; all tools including Improve Competitor Content; `planType="starter"` in DB
 - **Infinity (₹399/month)** — Unlimited generations; all Creator features + Content Calendar, Performance Insights, Viral Score™, Trend Engine (unlimited), AI Writing Styles, Multi-Variation; `planType="pro"` in DB
-- Razorpay subscription integration; `planType` DB field: "free" | "starter" | "pro"
+- Razorpay subscription integration; `planType` DB field: "free" | "spark" | "starter" | "pro"
 - `subscriptionStatus`: "free" | "trial" | "active" | "past_due" | "canceled" | "halted"
 - `PlanGate.tsx` gates: all tools with 3 free trials; Calendar/Insights to "pro" plan
 - `requirePlanOrTrial(toolKey)` middleware: checks plan, then 3 free trials per tool, then 402
@@ -33,7 +34,7 @@ A premium, mobile-first AI-powered content generation SaaS. Converts one idea in
 
 ### Frontend (`artifacts/content-engine/`)
 - React + Vite, dark glassmorphism theme
-- **Pages**: Home (landing), Generate, History, Hooks Generator, Ideas, Strategy, Trend Engine, Improve Competitor Content, Saved, Content Calendar, Performance Insights, Support, Settings, Pricing, Privacy Policy, Terms & Conditions
+- **Pages**: Home (landing), Generate, History, Hooks Generator, Ideas, Strategy, Trend Engine, Improve Competitor Content, Bio Generator (`/bio`), Caption Enhancer (`/caption`), Saved, Content Calendar, Performance Insights, Support, Settings, Pricing, Privacy Policy, Terms & Conditions
 - **Branding**: GrowFlow AI with `Logo.tsx` (TrendingUp arrow icon + gradient text)
 - **Home page**: Rating bar (4.8/5 ★), rotating taglines, feature grid with Pro callouts, testimonials (3 creator cards), CTA section, footer with Privacy/Terms links
 - **Generate page**: Quick Start Templates, Pro Features panel (Viral Mode, Multi-Variation, Style Modes — Pro-locked with lock icon + upgrade modal)

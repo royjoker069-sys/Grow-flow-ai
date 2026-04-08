@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/react";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export type SubscriptionPlan = "free" | "trial" | "active" | "blocked";
-export type PlanType = "free" | "starter" | "pro";
+export type PlanType = "free" | "spark" | "starter" | "pro";
 
 export interface SubscriptionStatus {
   plan: SubscriptionPlan;
