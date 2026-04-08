@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlanGate } from "@/components/PlanGate";
+import { PlanGate, useTrialAction } from "@/components/PlanGate";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ interface DayPlan {
   reasoning: string;
 }
 
-export default function StrategyPlanner() {
+function StrategyPlannerInner() {
   const [niche, setNiche] = useState<typeof NICHES[number]>("General");
   const [goal, setGoal] = useState("");
   const [plan, setPlan] = useState<DayPlan[]>([]);
@@ -63,6 +63,7 @@ export default function StrategyPlanner() {
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const { useOneTrial } = useTrialAction();
 
   async function generateStrategy() {
     if (!goal.trim()) {
@@ -82,6 +83,7 @@ export default function StrategyPlanner() {
       const data = await res.json();
       setPlan(data.plan ?? []);
       setExpandedDay(1);
+      useOneTrial();
     } catch {
       toast({ variant: "destructive", title: "Generation failed", description: "Please try again." });
     } finally {
@@ -94,7 +96,6 @@ export default function StrategyPlanner() {
   }
 
   return (
-    <PlanGate requiredPlan="starter" featureName="7-Day Strategy Planner" description="Plan a full week of platform-specific, psychologically sequenced content — available on Starter (₹299/month) and above.">
     <div className="space-y-8 pb-16 max-w-4xl mx-auto">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
@@ -283,6 +284,19 @@ export default function StrategyPlanner() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function StrategyPlanner() {
+  return (
+    <PlanGate
+      requiredPlan="starter"
+      featureName="7-Day Strategy Planner"
+      toolKey="strategy"
+      freeTrials={3}
+      description="Plan a full week of platform-specific, psychologically sequenced content."
+    >
+      <StrategyPlannerInner />
     </PlanGate>
   );
 }

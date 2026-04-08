@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlanGate } from "@/components/PlanGate";
+import { PlanGate, useTrialAction } from "@/components/PlanGate";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ interface ContentIdea {
   pattern: string;
 }
 
-export default function IdeasGenerator() {
+function IdeasGeneratorInner() {
   const [niche, setNiche] = useState<typeof NICHES[number]>("General");
   const [goal, setGoal] = useState("");
   const [ideas, setIdeas] = useState<ContentIdea[]>([]);
@@ -59,6 +59,10 @@ export default function IdeasGenerator() {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const { useOneTrial } = useTrialAction();
+
+  const nicheColor = NICHE_COLORS[niche] || NICHE_COLORS.General;
+  const nicheBg = NICHE_BG[niche] || NICHE_BG.General;
 
   async function generateIdeas() {
     if (!goal.trim()) {
@@ -77,6 +81,7 @@ export default function IdeasGenerator() {
       if (!res.ok) throw new Error("Failed");
       const data = await res.json();
       setIdeas(data.ideas ?? []);
+      useOneTrial();
     } catch {
       toast({ variant: "destructive", title: "Generation failed", description: "Please try again." });
     } finally {
@@ -88,11 +93,7 @@ export default function IdeasGenerator() {
     navigate(`/generate?idea=${encodeURIComponent(idea.idea)}&contentType=Educational&tone=Casual`);
   }
 
-  const nicheColor = NICHE_COLORS[niche] || NICHE_COLORS.General;
-  const nicheBg = NICHE_BG[niche] || NICHE_BG.General;
-
   return (
-    <PlanGate requiredPlan="starter" featureName="Idea Generator" description="Generate 10 battle-tested content ideas with hooks, angles, and psychology — available on Starter (₹299/month) and above.">
     <div className="space-y-8 pb-16 max-w-4xl mx-auto">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-1.5 flex items-center gap-3">
@@ -278,6 +279,19 @@ export default function IdeasGenerator() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function IdeasGenerator() {
+  return (
+    <PlanGate
+      requiredPlan="starter"
+      featureName="Idea Generator"
+      toolKey="ideas"
+      freeTrials={3}
+      description="Generate 10 battle-tested content ideas with hooks, angles, and psychology."
+    >
+      <IdeasGeneratorInner />
     </PlanGate>
   );
 }

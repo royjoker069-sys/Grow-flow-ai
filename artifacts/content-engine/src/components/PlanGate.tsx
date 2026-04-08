@@ -1,7 +1,10 @@
+import { createContext, useContext, useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Crown, Lock } from "lucide-react";
+import { Crown, Lock, Sparkles } from "lucide-react";
 import { Button } from "./ui/button";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
+import { useUser } from "@clerk/react";
+import { motion } from "framer-motion";
 
 const PLAN_LEVEL: Record<string, number> = { free: 0, starter: 1, pro: 2 };
 
@@ -9,15 +12,43 @@ function planLevel(planType?: string): number {
   return PLAN_LEVEL[planType ?? "free"] ?? 0;
 }
 
+const TrialContext = createContext<{ useOneTrial: () => void }>({ useOneTrial: () => {} });
+
+export function useTrialAction() {
+  return useContext(TrialContext);
+}
+
 interface PlanGateProps {
   requiredPlan: "starter" | "pro";
   featureName: string;
   description?: string;
+  toolKey?: string;
+  freeTrials?: number;
   children: React.ReactNode;
 }
 
-export function PlanGate({ requiredPlan, featureName, description, children }: PlanGateProps) {
+export function PlanGate({ requiredPlan, featureName, description, toolKey, freeTrials = 0, children }: PlanGateProps) {
   const { data: sub, isLoading } = useSubscriptionStatus();
+  const { user } = useUser();
+  const storageKey = toolKey && user ? `gf_trial_${toolKey}_${user.id}` : null;
+
+  const getUsed = () => {
+    if (!storageKey) return 0;
+    return parseInt(localStorage.getItem(storageKey) ?? "0", 10);
+  };
+
+  const [trialsUsed, setTrialsUsed] = useState<number>(0);
+
+  useEffect(() => {
+    if (storageKey) setTrialsUsed(getUsed());
+  }, [storageKey]);
+
+  const useOneTrial = () => {
+    if (!storageKey) return;
+    const next = getUsed() + 1;
+    localStorage.setItem(storageKey, String(next));
+    setTrialsUsed(next);
+  };
 
   if (isLoading) {
     return (
@@ -31,11 +62,45 @@ export function PlanGate({ requiredPlan, featureName, description, children }: P
   const required = PLAN_LEVEL[requiredPlan] ?? 1;
 
   if (userLevel >= required) {
-    return <>{children}</>;
+    return <TrialContext.Provider value={{ useOneTrial }}>{children}</TrialContext.Provider>;
   }
 
-  const planLabel = requiredPlan === "pro" ? "Pro" : "Starter";
-  const price = requiredPlan === "pro" ? "₹499" : "₹299";
+  const trialsLeft = Math.max(0, freeTrials - trialsUsed);
+  const hasFreeAccess = freeTrials > 0 && trialsLeft > 0;
+
+  if (hasFreeAccess) {
+    return (
+      <TrialContext.Provider value={{ useOneTrial }}>
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-5 rounded-xl border border-violet-500/25 bg-violet-500/8 px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Sparkles className="w-4 h-4 text-violet-400 shrink-0" />
+            <p className="text-sm text-white/80 leading-tight">
+              {trialsLeft === 1
+                ? <><span className="text-violet-300 font-semibold">Last free use</span> — upgrade to keep going</>
+                : <><span className="text-violet-300 font-semibold">{trialsLeft} free uses remaining</span> — explore before you decide</>
+              }
+            </p>
+          </div>
+          <Link href="/pricing">
+            <Button
+              size="sm"
+              className="shrink-0 bg-violet-600 hover:bg-violet-500 text-white text-xs px-3 py-1.5 h-auto rounded-lg"
+            >
+              Upgrade
+            </Button>
+          </Link>
+        </motion.div>
+        {children}
+      </TrialContext.Provider>
+    );
+  }
+
+  const planLabel = requiredPlan === "pro" ? "Infinity" : "Creator";
+  const price = requiredPlan === "pro" ? "₹399" : "₹249";
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-6">
@@ -52,6 +117,11 @@ export function PlanGate({ requiredPlan, featureName, description, children }: P
           <p className="text-white/45 text-sm leading-relaxed">
             {description || `This feature is available on the ${planLabel} plan (${price}/month) and above.`}
           </p>
+          {freeTrials > 0 && (
+            <p className="text-white/30 text-xs">
+              You've used all {freeTrials} free trials for this tool.
+            </p>
+          )}
         </div>
 
         <div className="space-y-3">

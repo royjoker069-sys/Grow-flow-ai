@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlanGate } from "@/components/PlanGate";
+import { PlanGate, useTrialAction } from "@/components/PlanGate";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,14 +30,18 @@ const formSchema = z.object({
   tone: z.enum(["Casual", "Professional", "Aggressive"])
 });
 
-export default function HooksGenerator() {
+function HooksGeneratorInner() {
   const [hooks, setHooks] = useState<string[]>([]);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { toast } = useToast();
+  const { useOneTrial } = useTrialAction();
 
   const generateMutation = useGenerateHooks({
     mutation: {
-      onSuccess: (data) => setHooks(data.hooks),
+      onSuccess: (data) => {
+        setHooks(data.hooks);
+        useOneTrial();
+      },
       onError: () => toast({ variant: "destructive", title: "Failed to generate hooks" })
     }
   });
@@ -61,7 +65,6 @@ export default function HooksGenerator() {
   const isLoading = generateMutation.isPending;
 
   return (
-    <PlanGate requiredPlan="starter" featureName="Viral Hooks Generator" description="Generate 10 hooks using 10 different psychological triggers — available on Starter (₹299/month) and above.">
     <div className="space-y-8 max-w-4xl mx-auto pb-16">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight mb-1.5 flex items-center gap-3">
@@ -223,6 +226,19 @@ export default function HooksGenerator() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function HooksGenerator() {
+  return (
+    <PlanGate
+      requiredPlan="starter"
+      featureName="Viral Hooks Generator"
+      toolKey="hooks"
+      freeTrials={3}
+      description="Generate 10 hooks using 10 different psychological triggers."
+    >
+      <HooksGeneratorInner />
     </PlanGate>
   );
 }
