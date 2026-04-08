@@ -217,7 +217,7 @@ export function PlanGate({ requiredPlan, featureName, description, toolKey, free
         onClose={() => setShowUpgradeModal(false)}
         reason="pro_feature"
         featureName={featureName}
-        message="This feature is part of Infinity Plan — unlock to generate better content"
+        message="This feature can boost your content performance. Unlock with Infinity."
         targetPlan={requiredPlan}
       />
       <BetaEnrollModal

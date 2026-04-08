@@ -35,7 +35,7 @@ type PaymentState = "idle" | "pending" | "success" | "error";
 const REASONS = {
   limit: {
     title: "You've reached your free limit",
-    subtitle: "You've unlocked only a small part of GrowFlow AI. Upgrade to continue generating high-performing content.",
+    subtitle: "You've reached your free limit. Upgrade to continue.",
   },
   expired: { title: "Trial expired", subtitle: "Your trial has ended. Subscribe to continue." },
   blocked: { title: "Access blocked", subtitle: "Your account access is restricted. Please resubscribe." },

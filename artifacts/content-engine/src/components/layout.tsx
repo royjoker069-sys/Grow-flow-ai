@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { NotificationBanner } from "./NotificationBanner";
 import { NotificationPermissionModal } from "./NotificationPermissionModal";
 import { ReferralPopup } from "./ReferralPopup";
@@ -424,7 +425,17 @@ export function Layout({ children }: { children: ReactNode }) {
           <NotificationBanner />
           <FoundersBanner />
           <ReferralRewardNotifier />
-          {children}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </div>
         <footer className="w-full max-w-5xl mx-auto px-4 md:px-8 xl:px-12 pb-6 md:pb-8">
           <div className="border-t border-white/[0.04] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">

@@ -230,6 +230,7 @@ const TEMPLATES = [
 
 const LOADING_MESSAGES = [
   "Analyzing your idea...",
+  "Crafting high-performing content...",
   "Crafting platform-native hooks...",
   "Generating high-converting content...",
   "Optimizing for each platform...",
@@ -266,7 +267,7 @@ function CopyButton({ text, label, size = "sm" }: CopyButtonProps) {
   return (
     <button
       onClick={handleCopy}
-      className={`inline-flex items-center gap-1 rounded-md transition-all duration-200 font-medium
+      className={`inline-flex items-center gap-1 rounded-md transition-all duration-200 font-medium hover:scale-[1.03] active:scale-[0.98]
         ${size === "xs"
           ? "px-2 py-0.5 text-[10px] gap-1"
           : "px-2.5 py-1 text-xs gap-1.5"
@@ -624,6 +625,7 @@ export default function Generate() {
   const [generationBlockedMsg, setGenerationBlockedMsg] = useState<string | null>(null);
   const [savedPrefs, setSavedPrefs] = useState<{ niche: string | null; tonePreference: string | null; platformPreference: string | null } | null>(null);
   const prefsLoadedRef = useRef(false);
+  const [showPostGenNudge, setShowPostGenNudge] = useState(false);
   const { toast } = useToast();
   const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
 
@@ -672,6 +674,14 @@ export default function Generate() {
           setTimeout(() => setShowRatingModal(true), 1500);
         }
         refetchSub();
+        try {
+          const nudgeDismissed = sessionStorage.getItem("postGenNudgeDismissed");
+          const nudgeShown = sessionStorage.getItem("postGenNudgeShown");
+          if (!nudgeDismissed && !nudgeShown && sub && sub.plan === "free" && !showUpgradeModal) {
+            sessionStorage.setItem("postGenNudgeShown", "1");
+            setShowPostGenNudge(true);
+          }
+        } catch {}
         try {
           const backupKey = "generation_count_backup";
           const current = parseInt(localStorage.getItem(backupKey) ?? "0", 10);
@@ -987,7 +997,7 @@ export default function Generate() {
               <div className="flex items-center gap-2 shrink-0">
                 <Button
                   size="sm"
-                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shadow-lg shadow-violet-900/40"
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shadow-lg shadow-violet-900/40 transition-transform hover:scale-[1.03] active:scale-[0.99]"
                   onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
                 >
                   Unlock unlimited growth with Infinity
@@ -1026,7 +1036,7 @@ export default function Generate() {
           </div>
           <Button
             size="sm"
-            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shrink-0 shadow-lg shadow-violet-900/40"
+            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shrink-0 shadow-lg shadow-violet-900/40 transition-transform hover:scale-[1.03] active:scale-[0.99]"
             onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
           >
             <Zap className="w-3.5 h-3.5 mr-1.5" /> Upgrade
@@ -1247,7 +1257,7 @@ export default function Generate() {
                   type="button"
                   size="lg"
                   onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
-                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.99]"
                 >
                   <Crown className="w-4 h-4 mr-2" /> Upgrade to Generate
                 </Button>
@@ -1256,7 +1266,7 @@ export default function Generate() {
                   type="submit"
                   size="lg"
                   disabled={isLoading}
-                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.99]"
                 >
                   {isLoading ? (
                     <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
@@ -1328,7 +1338,10 @@ export default function Generate() {
             animate={{ opacity: 1 }}
             className="space-y-5"
           >
-            <div
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 px-4 py-3"
               style={{ background: "rgba(124,58,237,0.06)", backdropFilter: "blur(12px)" }}
             >
@@ -1371,9 +1384,54 @@ export default function Generate() {
                   {isFavorited ? "Saved" : "Save"}
                 </button>
               </div>
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <AnimatePresence>
+              {showPostGenNudge && !showUpgradeModal && (
+                <motion.div
+                  key="post-gen-nudge"
+                  initial={{ opacity: 0, y: -8, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: -8, height: 0 }}
+                  transition={{ duration: 0.3 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-500/20 bg-violet-500/[0.06] px-4 py-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Sparkles className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                      <p className="text-xs text-white/65 truncate">
+                        Imagine generating 10x more content like this...
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
+                        className="text-xs font-semibold text-violet-300 hover:text-violet-200 transition-colors"
+                      >
+                        Upgrade
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowPostGenNudge(false);
+                          try { sessionStorage.setItem("postGenNudgeDismissed", "1"); } catch {}
+                        }}
+                        className="text-white/25 hover:text-white/50 transition-colors"
+                        aria-label="Dismiss"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <motion.div
+              className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+            >
               {platforms.map((platform, i) => (
                 <PlatformCard
                   key={platform}
@@ -1384,7 +1442,7 @@ export default function Generate() {
                   index={i}
                 />
               ))}
-            </div>
+            </motion.div>
 
             <CampaignScorePanel data={generatedContent} analysis={contentAnalysis} analysisLoading={analysisLoading} />
 
