@@ -3,6 +3,8 @@ import healthRouter from "./health";
 import contentRouter from "./content";
 import hooksRouter from "./hooks";
 import subscriptionRouter from "./subscription";
+import ideasRouter from "./ideas";
+import strategyRouter from "./strategy";
 
 const router: IRouter = Router();
 
@@ -10,5 +12,7 @@ router.use(healthRouter);
 router.use(subscriptionRouter);
 router.use(contentRouter);
 router.use(hooksRouter);
+router.use(ideasRouter);
+router.use(strategyRouter);
 
 export default router;

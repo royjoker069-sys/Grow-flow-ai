@@ -30,59 +30,102 @@ const requireAuth = (req: any, res: any, next: any) => {
   next();
 };
 
-async function generateContentWithAI(idea: string, contentType: string, tone: string) {
-  const systemPrompt = `You are a world-class social media strategist and copywriter who creates viral, platform-native content. You deeply understand each platform's algorithm, culture, and best practices.
+async function generateContentWithAI(idea: string, contentType: string, tone: string, niche: string = "General") {
+  const contentTypeInstructions: Record<string, string> = {
+    Educational: "FORMAT — Educational/Framework: Teach through a specific process, numbered revelation, or system. Position the author as someone who learned this through direct experience, not theory. Make each step actionable.",
+    Story: "FORMAT — Story/Experience: Use a tight narrative arc: establish the situation → introduce the tension or mistake → deliver the transformation or insight. Be specific about what happened, when, and what changed.",
+    Viral: "FORMAT — Viral/Controversial: Open with the most provocative, counterintuitive, or surprising angle. Back bold claims with specific evidence. The goal is to make people uncomfortable enough to engage.",
+  };
 
-Content Type context:
-- Educational: teach something valuable, use numbered lists, clear takeaways
-- Story: narrative arc, personal experience, emotional resonance, vulnerability
-- Viral: controversy, counterintuitive insight, strong opinion, pattern interrupt
+  const toneInstructions: Record<string, string> = {
+    Casual: "VOICE — Casual: Write like a knowledgeable friend excitedly sharing a discovery. Contractions, natural rhythm, occasional light humor. Warm but direct. Never preachy.",
+    Professional: "VOICE — Professional: Expert sharing hard-won insight. Precise language, evidence-based claims. Confident without arrogance. Authority through specificity.",
+    Aggressive: "VOICE — Aggressive: No fluff. Call out bad conventional wisdom directly. Short sentences that hit hard. Bold claims backed by conviction. Challenge the reader.",
+  };
 
-Tone context:
-- Casual: conversational, relatable, use contractions, feel like a friend
-- Professional: authoritative, data-driven, polished, thought leadership
-- Aggressive: bold claims, punchy sentences, no fluff, call out the status quo
+  const nicheAdaptation: Record<string, string> = {
+    Fitness: "NICHE — Fitness: Use body transformation language, specific metrics (body fat %, lift numbers, rep counts), discipline/consistency tension, the gap between what people try vs what actually works. Reference training culture authentically.",
+    Finance: "NICHE — Finance: Use wealth-building language with specific numbers ($X in Y months), compounding math, opportunity cost framing, FOMO of inaction. Contrast what most people do with what the financially literate do.",
+    Tech: "NICHE — Tech: Use leverage/efficiency language, specific tools and time savings (e.g., '3 hours → 20 minutes'), automation, developer culture references. Speak to builders who hate wasted time.",
+    Motivation: "NICHE — Motivation: Use identity-shift language ('who you're becoming'), specific mindset contrasts, the gap between current self and potential self. Avoid hollow inspiration — ground it in psychological truth.",
+    Business: "NICHE — Business: Use systems, scale, and ROI language. Speak to operators and founders. Reference real metrics, delegation, leverage. 'I used to grind. Now my team does this while I...'",
+    Lifestyle: "NICHE — Lifestyle: Use freedom, experience, and design language. Contrast living by default vs design. Aspirational but grounded. Specific experiences over abstract concepts.",
+    General: "",
+  };
 
-Rules:
-- Every piece MUST have a scroll-stopping hook in the first line
-- Every piece MUST have a clear CTA (call to action)
-- Hashtags should mix niche (5), mid-range (5), and broad (5) tags
-- YouTube scripts use clear [INTRO] [MAIN] [CTA] section markers
-- Twitter threads tell a complete story across all tweets
-- LinkedIn posts use short paragraphs (1-2 sentences max per paragraph) with line breaks
-- Always respond with ONLY valid JSON, no markdown, no code blocks`;
+  const systemPrompt = `You are an elite social media strategist and viral copywriter. You have built audiences of millions across every major platform. Your content outperforms because it combines deep psychological insight with platform-native execution.
 
-  const userPrompt = `Create high-converting, viral-optimized content for: "${idea}"
+=== PRE-WRITING ANALYSIS ===
+Before writing, identify:
+- TARGET AUDIENCE: Exactly who is this for? Their specific desire or frustration?
+- CORE TENSION: What makes this topic emotionally charged or worth engaging with?
+- CONTENT PATTERN: Which fits best?
+  → "Do This Not That" (contrast wrong vs right approach)
+  → "Stop This Mistake" (expose a common error, give the fix)
+  → "The Truth About X" (reveal counterintuitive insight)
+  → "X vs Y" (compare with a clear winner and reasoning)
+  → "Story Arc" (situation → conflict → transformation)
+  → "Step-by-Step Framework" (numbered, actionable)
+  → "Specific Result Breakdown" (how I/they achieved X)
+
+=== PSYCHOLOGICAL TRIGGERS — USE ONE PER PLATFORM ===
+- CURIOSITY GAP: "The one thing [audience] never realizes about [topic]..."
+- FEAR OF MISSING OUT: "While you [do X], others already [doing Y]..."
+- IDENTITY SIGNAL: "People who [understand X] know this. Most don't."
+- PATTERN INTERRUPT: Start with the opposite of what they expect
+- CONTROVERSY: Contrarian take with real substance behind it
+- SOCIAL PROOF + SPECIFICITY: "[Time/effort] → [specific result]. Here's exactly how."
+- RELATABILITY: Name their exact situation before offering the insight
+
+=== PLATFORM-SPECIFIC RULES ===
+INSTAGRAM: Visual, emotional, punchy hook. Short paragraphs. Build curiosity progressively. CTA feels natural (save, share, comment). 15 hashtags mixing niche/mid/broad.
+YOUTUBE SHORTS: First 5 words must create an irresistible open loop. Conversational, spoken-word rhythm. 45-60 seconds of content. [INTRO][MAIN CONTENT][CTA] markers.
+TWITTER/X: Tweet 1 is a standalone viral statement — contrarian or surprising. Each tweet independently valuable. No "1/" labels. Max 240 chars each. Intellectual, sharp, zero fluff.
+LINKEDIN: Bold professional insight opens. Line break after every 1-2 sentences. Personal experience or case study. Thought leadership through vulnerability. Question CTA invites professional dialogue.
+
+=== QUALITY RULES — NEVER BREAK ===
+✗ NEVER use: "consistency is key", "believe in yourself", "game-changer", "life-changing", "hustle hard", "success mindset"
+✗ NEVER start hooks with "Are you...", "Have you ever...", "In today's world..."
+✗ NEVER be vague — every claim needs a specific detail, number, or scenario
+✓ ALWAYS write the hook for ONE specific person's exact situation
+✓ ALWAYS give a concrete, immediately actionable takeaway
+✓ ALWAYS sound like a real expert, never a content template`;
+
+  const userPrompt = `${contentTypeInstructions[contentType] || ""}
+${toneInstructions[tone] || ""}
+${nicheAdaptation[niche] || ""}
+
+TOPIC: "${idea}"
 
 Return ONLY this exact JSON (no markdown, no code blocks, no explanation):
 {
   "instagram": {
-    "hook": "First 1-2 sentence scroll-stopper. This alone makes people stop. Use curiosity, contrast, or a bold claim.",
-    "caption": "The main caption body (2-4 sentences). Expand on the hook. Tell the story or insight. No hashtags here.",
-    "cta": "Single clear call to action (save this post / drop a comment / tag someone who needs this / share with a friend)",
-    "hashtags": "#niche1 #niche2 #niche3 #niche4 #niche5 #mid1 #mid2 #mid3 #mid4 #mid5 #broad1 #broad2 #broad3 #broad4 #broad5"
+    "hook": "2-3 sentences. Specific, emotionally charged, creates a gap they must fill by reading more. Avoid generic openers.",
+    "caption": "4-6 short paragraphs, max 2 sentences each. Progressive build — each paragraph makes the next one essential. No hashtags.",
+    "cta": "One natural, specific action. Not 'like and follow'. Examples: 'Save this post — you'll need it later.' / 'Tag the person doing this wrong.' / 'Comment your take below.'",
+    "hashtags": "#specifictag1 #specifictag2 #nichetag3 #nichetag4 #nichetag5 #midtag1 #midtag2 #midtag3 #midtag4 #midtag5 #broadtag1 #broadtag2 #broadtag3 #broadtag4 #broadtag5"
   },
   "youtube": {
-    "hook": "The exact words to say in the first 3 seconds. Ultra punchy. Max 12 words. Must create an open loop.",
-    "title": "YouTube Short title (under 60 chars, keyword-rich, curiosity-driven)",
-    "script": "[INTRO]\\nHook line + quick credibility or context (5 seconds)\\n\\n[MAIN CONTENT]\\nCore value delivery — teach, story, or insight (30-40 seconds). Use short punchy sentences. Natural spoken language.\\n\\n[CTA]\\nSpecific action to take + why right now (5-10 seconds)"
+    "hook": "Exact opening words (max 8 words). Creates immediate open loop. Examples: 'I stopped doing this — my results tripled.' / 'Nobody tells you this part about X.'",
+    "title": "Under 55 chars. Curiosity-driven + keyword. No sensationalism.",
+    "script": "[INTRO]\\n[Hook — word for word what to say. 1-2 sentences.]\\n[One line of quick context or credibility.]\\n\\n[MAIN CONTENT]\\n[5-7 punchy sentences, each a standalone insight. Natural speech. No lists — this is spoken.]\\n\\n[CTA]\\n[Specific action + reason to do it now. 1-2 sentences.]"
   },
   "twitter": {
     "tweets": [
-      "Tweet 1: The hook. A bold statement, counterintuitive insight, or shocking stat. Max 240 chars. No thread label.",
-      "Tweet 2: Context or backstory. Set up the problem or situation.",
-      "Tweet 3: The turning point, key insight, or main lesson.",
-      "Tweet 4: Practical application or example. Make it real.",
-      "Tweet 5: Another supporting point or nuance.",
-      "Tweet 6: The takeaway — the single most important thing to remember.",
-      "Tweet 7: CTA tweet. Ask a question, invite a retweet, or tell them what to do next."
+      "Standalone viral opener. Bold claim or counterintuitive truth. Makes people stop and re-read. No setup.",
+      "The context that makes tweet 1 land harder. 1-2 sentences.",
+      "The key insight or turning point. What most people miss about this.",
+      "Concrete evidence, specific example, or personal data point that proves the claim.",
+      "The practical implication. What the reader should do differently starting today.",
+      "The counterargument most skeptics raise — addressed and dismantled in 1-2 sentences.",
+      "Memorable one-liner takeaway. + CTA: follow for more / share this / reply with your situation."
     ]
   },
   "linkedin": {
-    "headline": "First line that stops the scroll. Bold statement, surprising stat, or strong opinion. No fluff.",
-    "post": "Second paragraph — expand on the headline with context or story.\\n\\nThird paragraph — the core insight or lesson learned.\\n\\nFourth paragraph — practical takeaway or how to apply this.\\n\\nFifth paragraph — what most people get wrong about this topic.",
-    "cta": "Closing question or action (What's your experience with this? / Save this for later / Share if this resonated)",
-    "hashtags": "#hashtag1 #hashtag2 #hashtag3 #hashtag4 #hashtag5"
+    "headline": "First line only. Bold professional truth. No 'I'm excited to share' or 'I've been thinking about'. Just the insight.",
+    "post": "One short paragraph of personal context or experience (2 sentences max).\\n\\nThe specific lesson extracted from that experience.\\n\\nWhy 90% of professionals get this wrong.\\n\\nThe exact approach that works instead — concrete and implementable.\\n\\nWhat changed when this was applied (metric or observable outcome).",
+    "cta": "Specific question that invites professionals to share their experience or perspective. Make it feel like starting a valuable conversation.",
+    "hashtags": "#professionaltag1 #industrytag2 #topictag3 #audiencetag4 #broadtag5"
   }
 }`;
 
@@ -154,8 +197,9 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   }
 
   const { idea, contentType, tone } = parsed.data;
+  const niche = typeof req.body.niche === "string" ? req.body.niche : "General";
 
-  const content = await generateContentWithAI(idea, contentType, tone);
+  const content = await generateContentWithAI(idea, contentType, tone, niche);
 
   const [generation] = await db
     .insert(contentGenerationsTable)

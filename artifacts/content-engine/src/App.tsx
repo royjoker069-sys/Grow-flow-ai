@@ -11,6 +11,8 @@ import Generate from "./pages/generate";
 import History from "./pages/history";
 import HooksGenerator from "./pages/hooks";
 import Pricing from "./pages/pricing";
+import IdeasGenerator from "./pages/ideas";
+import StrategyPlanner from "./pages/strategy";
 import NotFound from "./pages/not-found";
 import { Layout } from "./components/layout";
 
@@ -160,6 +162,8 @@ function ClerkProviderWithRoutes() {
           <Route path="/sign-up/*?" component={SignUpPage} />
           
           <Route path="/generate"><ProtectedRoute component={Generate} /></Route>
+          <Route path="/ideas"><ProtectedRoute component={IdeasGenerator} /></Route>
+          <Route path="/strategy"><ProtectedRoute component={StrategyPlanner} /></Route>
           <Route path="/history"><ProtectedRoute component={History} /></Route>
           <Route path="/hooks"><ProtectedRoute component={HooksGenerator} /></Route>
           <Route path="/pricing"><ProtectedRoute component={Pricing} /></Route>

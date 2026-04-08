@@ -17,10 +17,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 
+const NICHES = ["General", "Fitness", "Finance", "Tech", "Motivation", "Business", "Lifestyle"] as const;
+
 const formSchema = z.object({
   idea: z.string().min(5, "Idea must be at least 5 characters"),
   contentType: z.enum(["Educational", "Story", "Viral"]),
-  tone: z.enum(["Casual", "Professional", "Aggressive"])
+  tone: z.enum(["Casual", "Professional", "Aggressive"]),
+  niche: z.enum(NICHES).default("General"),
 });
 
 type Platform = "instagram" | "youtube" | "twitter" | "linkedin";
@@ -427,6 +430,7 @@ export default function Generate() {
       idea: prefillIdea,
       contentType: prefillType,
       tone: prefillTone,
+      niche: "General",
     }
   });
 
@@ -437,7 +441,11 @@ export default function Generate() {
   }, []);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    generateMutation.mutate({ data: values });
+    const { niche, ...rest } = values;
+    const ideaWithNiche = niche && niche !== "General"
+      ? `[Niche: ${niche}] ${rest.idea}`
+      : rest.idea;
+    generateMutation.mutate({ data: { ...rest, idea: ideaWithNiche } } as any);
   }
 
   function handleRegenerate(platform: Platform) {
@@ -550,7 +558,30 @@ export default function Generate() {
               )}
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="niche"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-white/70 text-sm font-medium">Niche</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="bg-black/20 border-white/10 text-white focus:ring-violet-500/40 rounded-xl">
+                          <SelectValue placeholder="Select niche" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="bg-[#0f0a1e] border-white/10">
+                        {NICHES.map(n => (
+                          <SelectItem key={n} value={n} className="text-white/80 focus:text-white focus:bg-violet-600/20">{n}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage className="text-red-400 text-xs" />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="contentType"

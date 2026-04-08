@@ -11,16 +11,27 @@ import {
   Crown,
   Zap,
   CreditCard,
+  Lightbulb,
+  CalendarDays,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 import { useSubscriptionStatus } from "@/hooks/useSubscription";
 
-const NAV_ITEMS = [
+const SIDEBAR_NAV = [
   { path: "/generate", label: "Generate", icon: Wand2 },
+  { path: "/ideas", label: "Idea Generator", icon: Lightbulb },
+  { path: "/strategy", label: "7-Day Strategy", icon: CalendarDays },
   { path: "/hooks", label: "Viral Hooks", icon: MessageSquareQuote },
   { path: "/history", label: "History", icon: History },
   { path: "/pricing", label: "Plans", icon: CreditCard },
+];
+
+const BOTTOM_NAV = [
+  { path: "/generate", label: "Generate", icon: Wand2 },
+  { path: "/ideas", label: "Ideas", icon: Lightbulb },
+  { path: "/strategy", label: "Strategy", icon: CalendarDays },
+  { path: "/history", label: "History", icon: History },
 ];
 
 function PlanPill({ plan }: { plan?: string }) {
@@ -54,7 +65,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const NavLinks = ({ onClick }: { onClick?: () => void }) => (
     <>
-      {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+      {SIDEBAR_NAV.map(({ path, label, icon: Icon }) => {
         const isActive = location === path;
         return (
           <Link key={path} href={path}>
@@ -191,7 +202,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 border-t border-white/[0.06] flex justify-around p-2 z-50"
         style={{ background: "rgba(10,4,28,0.92)", backdropFilter: "blur(20px)" }}>
-        {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+        {BOTTOM_NAV.map(({ path, label, icon: Icon }) => {
           const isActive = location === path;
           return (
             <Link key={path} href={path}>
@@ -200,9 +211,6 @@ export function Layout({ children }: { children: ReactNode }) {
               `}>
                 <Icon className="w-4.5 h-4.5" />
                 <span className="text-[9px] font-medium">{label}</span>
-                {path === "/pricing" && sub?.plan === "free" && sub.generationsUsed >= 1 && (
-                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-violet-400" />
-                )}
               </span>
             </Link>
           );
