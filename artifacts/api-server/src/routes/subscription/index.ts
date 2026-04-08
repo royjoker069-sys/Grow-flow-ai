@@ -107,6 +107,18 @@ function computePlan(user: any, totalGenerations: number, monthlyGenerations: nu
   };
 }
 
+function getMonthlyWindowStart(user: any): Date {
+  const now = new Date();
+  if ((user.subscriptionStatus === "active" || user.subscriptionStatus === "trial") && user.trialStartDate) {
+    const subStart = new Date(user.trialStartDate);
+    const msIn30Days = 30 * 24 * 60 * 60 * 1000;
+    const msSinceStart = now.getTime() - subStart.getTime();
+    const cycleNumber = Math.floor(msSinceStart / msIn30Days);
+    return new Date(subStart.getTime() + cycleNumber * msIn30Days);
+  }
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
 router.get("/subscription/status", requireAuth, async (req: any, res): Promise<void> => {
   const user = await getOrCreateUser(req.userId);
 
@@ -116,7 +128,7 @@ router.get("/subscription/status", requireAuth, async (req: any, res): Promise<v
     .where(eq(contentGenerationsTable.userId, req.userId));
 
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthStart = getMonthlyWindowStart(user);
   const [monthlyCount] = await db
     .select({ count: count() })
     .from(contentGenerationsTable)

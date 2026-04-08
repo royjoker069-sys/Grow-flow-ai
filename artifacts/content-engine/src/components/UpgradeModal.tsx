@@ -25,13 +25,17 @@ interface UpgradeModalProps {
   onClose: () => void;
   reason?: "limit" | "expired" | "blocked" | "pro_feature";
   featureName?: string;
+  message?: string;
   targetPlan?: "starter" | "pro";
 }
 
 type PaymentState = "idle" | "pending" | "success" | "error";
 
 const REASONS = {
-  limit: { title: "Free limit reached", subtitle: "You've used your 3 free generations. Upgrade to keep creating." },
+  limit: {
+    title: "You've reached your free limit",
+    subtitle: "You've unlocked only a small part of GrowFlow AI. Upgrade to continue generating high-performing content.",
+  },
   expired: { title: "Trial expired", subtitle: "Your trial has ended. Subscribe to continue." },
   blocked: { title: "Access blocked", subtitle: "Your account access is restricted. Please resubscribe." },
   pro_feature: { title: "Unlock Infinity Plan", subtitle: "This feature is exclusive to the Infinity plan. Upgrade to unlock it and much more." },
@@ -63,7 +67,7 @@ const PRO_HIGHLIGHTS = [
   "Priority AI (2× faster) + Priority Support",
 ];
 
-export function UpgradeModal({ open, onClose, reason = "limit", featureName, targetPlan = "starter" }: UpgradeModalProps) {
+export function UpgradeModal({ open, onClose, reason = "limit", featureName, message, targetPlan = "starter" }: UpgradeModalProps) {
   const [paymentState, setPaymentState] = useState<PaymentState>("idle");
   const [selectedPlan, setSelectedPlan] = useState<"starter" | "pro">(
     reason === "pro_feature" ? "pro" : targetPlan
@@ -79,9 +83,11 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
 
   const { title, subtitle } = REASONS[reason];
   const effectiveTitle = reason === "pro_feature" ? "Unlock Infinity Plan" : title;
-  const effectiveSubtitle = reason === "pro_feature" && featureName
-    ? `${featureName} is exclusive to Infinity. Upgrade to unlock it and all premium features.`
-    : subtitle;
+  const effectiveSubtitle = message
+    ? message
+    : reason === "pro_feature" && featureName
+      ? `${featureName} is exclusive to Infinity. Upgrade to unlock it and all premium features.`
+      : subtitle;
 
   const highlights = selectedPlan === "pro" ? PRO_HIGHLIGHTS : STARTER_HIGHLIGHTS;
   const price = selectedPlan === "pro" ? "₹399" : "₹249";
@@ -245,7 +251,7 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
                     </p>
                     <Button
                       className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40 mb-3"
-                      onClick={handleCheckout}
+                      onClick={() => handleCheckout()}
                     >
                       <Zap className="w-4 h-4 mr-2" /> Try again
                     </Button>
@@ -319,6 +325,60 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
                       Maybe Later
                     </button>
                   </motion.div>
+                ) : reason === "limit" ? (
+                  <motion.div key="limit" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    <div className="flex items-start justify-between mb-5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/25 flex items-center justify-center">
+                          <Crown className="w-4 h-4 text-violet-400" />
+                        </div>
+                        <div>
+                          <h2 className="font-bold text-white text-base leading-tight">{effectiveTitle}</h2>
+                          <p className="text-white/50 text-xs mt-0.5 max-w-[260px] leading-relaxed">{effectiveSubtitle}</p>
+                        </div>
+                      </div>
+                      <button onClick={handleClose} className="text-white/30 hover:text-white/60 transition-colors p-1">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex gap-3 mb-5">
+                      <Button
+                        className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-violet-500/30 text-white/80 hover:text-white font-semibold text-sm rounded-xl transition-all duration-200"
+                        variant="outline"
+                        onClick={() => handleCheckout("starter")}
+                        disabled={paymentState === "pending"}
+                      >
+                        {paymentState === "pending" ? (
+                          <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Opening...</>
+                        ) : (
+                          <>Upgrade to Creator</>
+                        )}
+                      </Button>
+                      <Button
+                        className="flex-1 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-violet-900/40"
+                        onClick={() => handleCheckout("pro")}
+                        disabled={paymentState === "pending"}
+                      >
+                        {paymentState === "pending" ? (
+                          <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Opening...</>
+                        ) : (
+                          <><Zap className="w-4 h-4 mr-1.5" /> Get Infinity (Best Results)</>
+                        )}
+                      </Button>
+                    </div>
+
+                    <p className="text-center text-[11px] text-white/35 leading-relaxed mb-1">
+                      Creators using Infinity grow faster with better-performing content
+                    </p>
+
+                    <button
+                      onClick={() => { handleClose(); setLocation("/pricing"); }}
+                      className="w-full text-center text-xs text-white/25 hover:text-white/50 transition-colors py-1"
+                    >
+                      Compare all plans
+                    </button>
+                  </motion.div>
                 ) : (
                   <motion.div key="checkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                     <div className="flex items-start justify-between mb-5">
@@ -373,7 +433,7 @@ export function UpgradeModal({ open, onClose, reason = "limit", featureName, tar
 
                     <Button
                       className="w-full bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-violet-900/40 mb-2"
-                      onClick={handleCheckout}
+                      onClick={() => handleCheckout()}
                       disabled={paymentState === "pending"}
                     >
                       {paymentState === "pending" ? (

@@ -174,7 +174,16 @@ router.post("/content/generate", requireAuth, async (req: any, res): Promise<voi
   const generationsUsed = Number(genCount?.count ?? 0);
 
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  let monthStart: Date;
+  if ((user?.subscriptionStatus === "active" || user?.subscriptionStatus === "trial") && user?.trialStartDate) {
+    const subStart = new Date(user.trialStartDate);
+    const msIn30Days = 30 * 24 * 60 * 60 * 1000;
+    const msSinceStart = now.getTime() - subStart.getTime();
+    const cycleNumber = Math.floor(msSinceStart / msIn30Days);
+    monthStart = new Date(subStart.getTime() + cycleNumber * msIn30Days);
+  } else {
+    monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
   const [monthlyGenCountRow] = await db
     .select({ count: count() })
     .from(contentGenerationsTable)

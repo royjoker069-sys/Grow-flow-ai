@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter,
+  Loader2, Copy, RefreshCw, Check, Sparkles, Linkedin, Twitter, X,
   Download, Hash, Zap, MessageCircle, Film, ChevronDown, ChevronUp, Crown, Heart,
   TrendingUp, Users, BarChart2, Activity, Brain, Flame, Lock
 } from "lucide-react";
@@ -619,26 +619,60 @@ export default function Generate() {
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
+  const [warningDismissed, setWarningDismissed] = useState(false);
+  const [generationBlockedMsg, setGenerationBlockedMsg] = useState<string | null>(null);
   const { toast } = useToast();
-  const { data: sub } = useSubscriptionStatus();
+  const { data: sub, refetch: refetchSub } = useSubscriptionStatus();
+
+  const isFreeUser = sub && sub.planType === "free" && sub.plan === "free";
+  const isCreatorUser = sub && sub.planType === "starter" && (sub.plan === "active" || sub.plan === "trial");
+  const generationsUsed = sub?.monthlyGenerationsUsed ?? 0;
+  const generationLimit = sub?.generationLimit ?? 3;
+  const showMidLimitWarning = isFreeUser && !warningDismissed && generationsUsed === 2 && sub?.canGenerate;
+
+  useEffect(() => {
+    if (!sub) return;
+    if (sub.planType === "free" && sub.plan === "free") {
+      const used = sub.monthlyGenerationsUsed ?? 0;
+      const backupKey = "generation_count_backup";
+      try {
+        const stored = parseInt(localStorage.getItem(backupKey) ?? "0", 10);
+        if (used === 0 && stored > 0) {
+          console.warn(`[GrowFlow] Generation count discrepancy: backend=0, localStorage=${stored}. Backend is authoritative.`);
+        }
+      } catch {}
+    }
+  }, [sub]);
 
   const generateMutation = useGenerateContent({
     mutation: {
       onSuccess: (data) => {
         setGeneratedContent(data);
         setIsFavorited(false);
+        setGenerationBlockedMsg(null);
         const count = incrementGenCount();
         if (checkShouldShowRating(count)) {
           setTimeout(() => setShowRatingModal(true), 1500);
         }
+        refetchSub();
+        try {
+          const backupKey = "generation_count_backup";
+          const current = parseInt(localStorage.getItem(backupKey) ?? "0", 10);
+          localStorage.setItem(backupKey, String(current + 1));
+        } catch {}
       },
       onError: (error: any) => {
         if (error?.status === 402 || error?.data?.error === "upgrade_required") {
           const plan = error?.data?.plan;
-          setUpgradeReason(plan === "trial" ? "expired" : "limit");
+          const reason = plan === "trial" ? "expired" : "limit";
+          setUpgradeReason(reason);
           setShowUpgradeModal(true);
+          const msg = error?.data?.message;
+          setGenerationBlockedMsg(msg || "You've reached your generation limit. Upgrade to continue.");
+          refetchSub();
           return;
         }
+        setGenerationBlockedMsg(null);
         const isOffline = typeof window !== "undefined" && !window.navigator.onLine;
         const is5xx = (error?.status ?? 0) >= 500;
         toast({
@@ -782,6 +816,42 @@ export default function Generate() {
 
   const isLimited = sub && !sub.canGenerate;
 
+  function UsageCounter() {
+    if (!sub) return null;
+    if (isFreeUser) {
+      return (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.04] text-[11px] font-semibold"
+        >
+          <span className={generationsUsed >= generationLimit ? "text-red-400" : generationsUsed === generationLimit - 1 ? "text-amber-400" : "text-violet-300"}>
+            {generationsUsed}
+          </span>
+          <span className="text-white/30">/</span>
+          <span className="text-white/50">{generationLimit} used</span>
+        </motion.div>
+      );
+    }
+    if (isCreatorUser) {
+      const limit = sub.generationLimit ?? 50;
+      return (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.04] text-[11px] font-semibold"
+        >
+          <span className={generationsUsed >= limit ? "text-red-400" : "text-violet-300"}>
+            {generationsUsed}
+          </span>
+          <span className="text-white/30">/</span>
+          <span className="text-white/50">{limit} used this month</span>
+        </motion.div>
+      );
+    }
+    return null;
+  }
+
   return (
     <div className="space-y-6 pb-16 relative">
       <AnimatedOrbs />
@@ -801,6 +871,7 @@ export default function Generate() {
             <p className="text-white/45 text-sm md:text-base">One idea → four platforms, fully optimized.</p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
+            <UsageCounter />
             {[
               { icon: Flame, label: "Hot Now", value: "Viral hooks", color: "text-orange-400" },
               { icon: TrendingUp, label: "Trending", value: "+18% reach", color: "text-emerald-400" },
@@ -810,7 +881,7 @@ export default function Generate() {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.2 }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/8 bg-white/[0.03]"
+                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/8 bg-white/[0.03]"
               >
                 <Icon className={`w-3 h-3 ${color}`} />
                 <div>
@@ -862,6 +933,45 @@ export default function Generate() {
         </div>
       </div>
 
+      <AnimatePresence>
+        {showMidLimitWarning && (
+          <motion.div
+            key="mid-limit-warning"
+            initial={{ opacity: 0, y: -8, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: -8, height: 0 }}
+            transition={{ duration: 0.25 }}
+            className="relative z-10 overflow-hidden"
+          >
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-amber-200 font-semibold text-sm leading-tight">You're about to reach your free limit</p>
+                  <p className="text-amber-300/60 text-xs mt-0.5 truncate">1 generation remaining — upgrade for unlimited access</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shadow-lg shadow-violet-900/40"
+                  onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
+                >
+                  Unlock unlimited growth with Infinity
+                </Button>
+                <button
+                  onClick={() => setWarningDismissed(true)}
+                  className="text-amber-400/40 hover:text-amber-400/70 transition-colors p-1"
+                  aria-label="Dismiss"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {isLimited && (
         <motion.div
           initial={{ opacity: 0, y: -8 }}
@@ -872,19 +982,19 @@ export default function Generate() {
             <Crown className="w-5 h-5 text-violet-400 flex-shrink-0" />
             <div>
               <p className="text-violet-200 font-semibold text-sm">
-                {sub.plan === "trial" ? "Your trial has expired" : "Free generation used"}
+                {sub.plan === "trial" ? "Your trial has expired" : "You've reached your free limit"}
               </p>
               <p className="text-violet-300/60 text-xs mt-0.5">
                 {sub.plan === "trial"
                   ? "Your 7-day trial ended. Subscribe to keep generating."
-                  : "You've used your 1 free generation. Upgrade for unlimited access."}
+                  : "You've used all 3 free generations. Upgrade to continue."}
               </p>
             </div>
           </div>
           <Button
             size="sm"
             className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-xs shrink-0 shadow-lg shadow-violet-900/40"
-            onClick={() => setShowUpgradeModal(true)}
+            onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
           >
             <Zap className="w-3.5 h-3.5 mr-1.5" /> Upgrade
           </Button>
@@ -1064,12 +1174,46 @@ export default function Generate() {
               </div>
             </div>
 
+            <AnimatePresence>
+              {generationBlockedMsg && (
+                <motion.div
+                  key="blocked-inline"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/8 px-4 py-3 mb-3">
+                    <Lock className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-red-300 text-sm font-medium leading-snug">{generationBlockedMsg}</p>
+                      <button
+                        type="button"
+                        onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
+                        className="text-xs text-violet-400 hover:text-violet-300 underline mt-1 transition-colors"
+                      >
+                        Upgrade now to continue
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGenerationBlockedMsg(null)}
+                      className="text-red-400/40 hover:text-red-400/70 transition-colors shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <div className="pt-1 flex justify-end">
               {isLimited ? (
                 <Button
                   type="button"
                   size="lg"
-                  onClick={() => setShowUpgradeModal(true)}
+                  onClick={() => { setUpgradeReason("limit"); setShowUpgradeModal(true); }}
                   className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold px-8 rounded-xl shadow-lg shadow-violet-900/40 transition-all duration-200"
                 >
                   <Crown className="w-4 h-4 mr-2" /> Upgrade to Generate
